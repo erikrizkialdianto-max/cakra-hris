@@ -1,0 +1,29 @@
+# Prevent AI tools from reading or sending secrets and production data.
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
+auth.json
+
+# Data & Logs
+*.sql
+*.sqlite
+*.sqlite3
+*.log
+storage/logs/*
+storage/*.key
+backups/
+
+# Dependencies & Build Output
+node_modules/
+vendor/
+public/build/
+public/hot/
+dist/
+build/
+.phpunit.cache/
+.phpunit.result.cache
