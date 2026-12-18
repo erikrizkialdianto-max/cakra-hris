@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Attendance;
+use App\Models\Employee;
+use Carbon\Carbon;
+use InvalidArgumentException;
+
+class KpiSyncService
+{
+    /**
+     * Bangun payload KPI bulanan per batch (maks. 100 karyawan) sesuai
+     * standar integrasi roadmap: source_system, periode, batch, data[].
+     *
+     * @return array<int, array{source_system: string, periode: string, batch: string, data: array<int, array<string, mixed>>}>
+     */
+    public function payloads(string $periode): array
+    {
+        $start = Carbon::createFromFormat('Y-m', $periode);
+        if ($start === false) {
+            throw new InvalidArgumentException('Format periode harus YYYY-MM, mis. 2026-12.');
+        }
+        $start->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+
+        $employees = Employee::query()->active()->orderBy('code')->get(['id', 'code', 'full_name']);
+
+        $attendances = Attendance::query()
+            ->whereIn('employee_id', $employees->pluck('id'))
+            ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
+            ->get()
+            ->groupBy('employee_id');
+
+        $source = (string) config('services.kpi_sync.source', 'CAKRAHR');
+
+        $rows = $employees->map(function (Employee $employee) use ($attendances, $periode, $source) {
+            $mine = $attendances->get($employee->id) ?? collect();
+
+            $kpiDays = $mine->whereNotNull('kpi_target_in');
+            $avgPct = $kpiDays->count() > 0 ? round((float) $kpiDays->avg('kpi_achievement_pct'), 2) : 0.0;
+            $avgSupervisor = $mine->whereNotNull('kpi_supervisor_score')->count() > 0
+                ? round((float) $mine->whereNotNull('kpi_supervisor_score')->avg('kpi_supervisor_score'), 2)
+                : $avgPct;
+
+            return [
+                'nik' => $employee->code,
+                'nama' => $employee->full_name,
+                'idempotency_key' => $employee->code.'|'.$periode,
+                'hari_kerja_hadir' => $mine->whereIn('status', ['present', 'late'])->count(),
+                'hari_dinas_luar' => $mine->where('location_type', 'luar_kota')
+                    ->where('approval_status', 'approved')->count(),
+                'total_menit_terlambat' => (int) $mine->sum('late_minutes'),
+                'rata_rata_kpi_harian' => $avgPct,
+                'skor_kpi_final' => $avgSupervisor,
+                'status_approval' => $mine->contains('approval_status', 'pending') ? 'pending' : 'verified',
+            ];
+        })->all();
+
+        $batches = array_chunk($rows, 100);
+        $total = count($batches);
+
+        return collect($batches)->map(fn ($batch, $index) => [
+            'source_system' => $source,
+            'periode' => $periode,
+            'batch' => ($index + 1).'_of_'.$total,
+            'data' => $batch,
+        ])->all();
+    }
+}

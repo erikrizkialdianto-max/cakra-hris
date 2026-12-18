@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Company;
+use App\Models\Payroll;
+use App\Models\PayrollPeriod;
+use App\Services\ActivityLogger;
+use App\Services\PayrollService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use RuntimeException;
+
+class PayrollController extends Controller
+{
+    public function __construct(private readonly PayrollService $service) {}
+
+    public function index(): View
+    {
+        $periods = PayrollPeriod::query()
+            ->with('company')
+            ->withCount('payrolls')
+            ->withSum('payrolls', 'net')
+            ->orderByDesc('year')
+            ->orderByDesc('month')
+            ->get();
+
+        return view('payroll.index', [
+            'periods' => $periods,
+            'companies' => Company::orderBy('name')->get(),
+            'currentMonth' => now()->month,
+            'currentYear' => now()->year,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'company_id' => ['required', 'exists:companies,id'],
+            'month' => ['required', 'integer', 'between:1,12'],
+            'year' => ['required', 'integer', 'between:2020,2100'],
+        ]);
+
+        $exists = PayrollPeriod::query()
+            ->where($data)
+            ->exists();
+
+        if ($exists) {
+            return back()->withErrors(['month' => 'Periode untuk bulan tersebut sudah ada.']);
+        }
+
+        $period = PayrollPeriod::create($data + ['status' => 'draft']);
+        ActivityLogger::log('create', 'payroll_period', $period->id, 'Buat periode '.$period->label);
+
+        return redirect()->route('payroll.show', $period)->with('success', 'Periode payroll dibuat.');
+    }
+
+    public function show(PayrollPeriod $period): View
+    {
+        $period->load(['company']);
+
+        $payrolls = Payroll::query()
+            ->with(['employee.branch', 'employee.department', 'employee.position'])
+            ->where('payroll_period_id', $period->id)
+            ->when(request()->query('branch'), fn ($q, $branch) => $q->whereHas('employee', fn ($inner) => $inner->where('branch_id', $branch)))
+            ->when(request()->query('q'), function ($q, $search) {
+                $q->whereHas('employee', fn ($inner) => $inner->where('full_name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%"));
+            })
+            ->get();
+
+        $summary = [
+            'count' => $payrolls->count(),
+            'gross' => $payrolls->sum('gross'),
+            'net' => $payrolls->sum('net'),
+            'pph21' => $payrolls->sum('pph21'),
+            'bpjs_employee' => $payrolls->sum('bpjs_kesehatan_employee') + $payrolls->sum('bpjs_tk_employee'),
+            'bpjs_company' => $payrolls->sum('bpjs_kesehatan_company') + $payrolls->sum('bpjs_tk_company'),
+            'company_cost' => $payrolls->sum(fn (Payroll $row) => $row->total_company_cost),
+        ];
+
+        return view('payroll.show', [
+            'period' => $period,
+            'payrolls' => $payrolls,
+            'summary' => $summary,
+            'branches' => \App\Models\Branch::orderBy('name')->get(),
+        ]);
+    }
+
+    public function process(Request $request, PayrollPeriod $period): RedirectResponse
+    {
+        try {
+            $count = $this->service->process($period, $request->user());
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['payroll' => $exception->getMessage()]);
+        }
+
+        ActivityLogger::log('process', 'payroll_period', $period->id, "Proses payroll {$period->label} ({$count} karyawan)");
+
+        return redirect()->route('payroll.show', $period)
+            ->with('success', "Payroll {$period->label} diproses untuk {$count} karyawan.");
+    }
+
+    public function close(Request $request, PayrollPeriod $period): RedirectResponse
+    {
+        try {
+            $this->service->close($period);
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['payroll' => $exception->getMessage()]);
+        }
+
+        ActivityLogger::log('close', 'payroll_period', $period->id, "Tutup payroll {$period->label}");
+
+        return back()->with('success', "Payroll {$period->label} ditutup dan dikunci.");
+    }
+
+    public function destroy(PayrollPeriod $period): RedirectResponse
+    {
+        if ($period->status !== 'draft') {
+            return back()->withErrors(['payroll' => 'Hanya periode draft yang bisa dihapus.']);
+        }
+
+        ActivityLogger::log('delete', 'payroll_period', $period->id, 'Hapus periode '.$period->label);
+        $period->delete();
+
+        return redirect()->route('payroll.index')->with('success', 'Periode payroll dihapus.');
+    }
+
+    public function payslip(Request $request, Payroll $payroll): View
+    {
+        $user = $request->user();
+        $allowed = $user->canManagePayroll() || $user->employee_id === $payroll->employee_id;
+        abort_unless($allowed, 403);
+
+        $payroll->load(['employee.branch', 'employee.department', 'employee.position', 'period.company', 'details']);
+
+        return view('payroll.payslip', compact('payroll'));
+    }
+}

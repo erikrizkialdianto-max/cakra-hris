@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>CV — Erik Rizki Aldianto</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm 12mm; }
+
+  :root {
+    --blue: #1e508c;
+    --blue-soft: #eef3f9;
+    --ink: #1c1f24;
+    --body: #2f353c;
+    --muted: #626b75;
+    --line: #d6dde6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+    color: var(--body);
+    font-size: 9.4pt;
+    line-height: 1.36;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ---------- HEADER ---------- */
+  .head { border-bottom: 1.1pt solid var(--blue); padding-bottom: 3.4mm; }
+  .head h1 {
+    color: var(--blue);
+    font-size: 21pt;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+  }
+  .head .role {
+    margin-top: 1.6mm;
+    font-size: 11.4pt;
+    font-weight: 700;
+    color: #33393f;
+  }
+  .head .contact {
+    margin-top: 1.8mm;
+    font-size: 8.8pt;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .head .contact b { color: #4a525b; font-weight: 700; }
+
+  /* ---------- SECTIONS ---------- */
+  h2 {
+    margin: 5.2mm 0 2.3mm;
+    padding-bottom: 1mm;
+    color: var(--blue);
+    font-size: 11pt;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    border-bottom: 0.6pt solid var(--line);
+    break-after: avoid;
+  }
+
+  p { text-align: justify; }
+  .summary { margin-top: 2.2mm; }
+
+  /* ---------- SKILLS ---------- */
+  table.skills { width: 100%; border-collapse: collapse; }
+  table.skills td {
+    padding: 1.15mm 0;
+    vertical-align: top;
+    font-size: 9.2pt;
+  }
+  table.skills td.k {
+    width: 38mm;
+    font-weight: 700;
+    color: var(--ink);
+    padding-right: 4mm;
+  }
+
+  /* ---------- EXPERIENCE ---------- */
+  .job { margin-bottom: 4mm; break-inside: avoid; }
+  table.row { width: 100%; border-collapse: collapse; margin-bottom: 1.1mm; }
+  table.row td { padding: 0; vertical-align: baseline; }
+  table.row td.t { font-weight: 700; color: var(--ink); font-size: 9.8pt; }
+  table.row td.p { text-align: right; padding-left: 5mm; color: var(--muted); font-size: 8.7pt; white-space: nowrap; }
+
+  ul { list-style: disc outside; margin: 0; padding-left: 4.4mm; }
+  ul li {
+    margin-bottom: 1.05mm;
+    text-align: justify;
+  }
+  ul li::marker { color: var(--blue); }
+  li b, p b { color: var(--ink); }
+
+  /* ---------- PROJECTS ---------- */
+  .project {
+    margin-bottom: 3.6mm;
+    break-inside: avoid;
+  }
+  table.row td.t.proj { font-size: 9.9pt; }
+  table.row td.link { text-align: right; padding-left: 5mm; color: var(--blue); font-size: 8.6pt; white-space: nowrap; }
+  .stack {
+    font-size: 8.5pt;
+    color: var(--muted);
+    margin: 0.8mm 0 1.3mm;
+  }
+  .stack b { color: #4a525b; font-weight: 700; }
+
+  .tag {
+    display: inline-block;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-size: 7pt;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.7mm 2mm;
+    border-radius: 0.8mm;
+    margin-left: 1.8mm;
+    vertical-align: 0.6mm;
+  }
+
+  /* ---------- TWO COLUMNS ---------- */
+  .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7mm;
+  }
+  .cols h2 { margin-top: 0; }
+
+  .item { margin-bottom: 2.6mm; break-inside: avoid; }
+  .item .t { font-weight: 700; color: var(--ink); font-size: 9.4pt; }
+  .item .s { font-size: 8.7pt; color: var(--muted); margin-top: 0.4mm; }
+  .item .d { font-size: 9pt; }
+
+  .lang { display: flex; justify-content: space-between; gap: 4mm; }
+  .lang span:last-child { color: var(--muted); }
+
+  .note {
+    margin-top: 4.4mm;
+    background: var(--blue-soft);
+    border-left: 1mm solid var(--blue);
+    border-radius: 0 0.8mm 0.8mm 0;
+    padding: 2.6mm 3.4mm;
+    font-size: 8.7pt;
+    color: #414a54;
+  }
+  .note b { color: var(--ink); }
+
+  .foot {
+    margin-top: 5mm;
+    padding-top: 2.4mm;
+    border-top: 0.6pt solid var(--line);
+    font-size: 7.6pt;
+    color: #8a929b;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<header class="head">
+  <h1>ERIK RIZKI ALDIANTO</h1>
+  <div class="role">IT &amp; Web Developer System (Full Stack)</div>
+  <div class="contact">
+    Malang, Jawa Timur &nbsp;•&nbsp; 0851-7501-9595 &nbsp;•&nbsp; erikrizkialdianto@gmail.com<br>
+    <b>GitHub:</b> github.com/erikrizkialdianto-max &nbsp;•&nbsp; <b>LinkedIn:</b> linkedin.com/in/erik-rizki-b93944448
+  </div>
+</header>
+
+<h2>Ringkasan Profesional</h2>
+<p class="summary">
+  IT &amp; Full Stack Web Developer dengan pengalaman lebih dari 8 tahun dalam merancang, membangun, dan memelihara
+  sistem informasi berbasis web, arsitektur database relasional (MySQL &amp; PostgreSQL), integrasi REST API, serta
+  administrasi server produksi berbasis Linux. Rekam jejak kuat dalam menerjemahkan kebutuhan operasional bisnis dan
+  HRIS—meliputi kontrol akses bertingkat (RBAC), alur persetujuan berjenjang, pencatatan audit trail, serta pelaporan
+  otomatis—menjadi aplikasi internal yang aman, teruji, dan mudah dipelihara.
+</p>
+
+<h2>Keahlian Teknis</h2>
+<table class="skills">
+  <tr>
+    <td class="k">Backend &amp; Bahasa</td>
+    <td>PHP (Laravel 12), Python (FastAPI), JavaScript (ES6+), REST API, Webhooks (HMAC), Cron Automation</td>
+  </tr>
+  <tr>
+    <td class="k">Frontend &amp; Web</td>
+    <td>Blade Templating, Tailwind CSS 4, HTML5, CSS3, Responsive UI, WordPress &amp; WooCommerce, Technical SEO</td>
+  </tr>
+  <tr>
+    <td class="k">Database &amp; Data</td>
+    <td>MySQL/MariaDB, PostgreSQL, Perancangan Skema Relasional, Optimasi Query, Migrasi &amp; Audit Data</td>
+  </tr>
+  <tr>
+    <td class="k">Server &amp; Keamanan</td>
+    <td>Linux Server, Nginx, Apache, LiteSpeed, cPanel/WHM, Docker, SSL/DNS, Hardening &amp; Backup</td>
+  </tr>
+  <tr>
+    <td class="k">Arsitektur &amp; QA</td>
+    <td>RBAC, Maker-Checker Approval, Audit Trail, PHPUnit &amp; Pytest, Git, CI/CD</td>
+  </tr>
+</table>
+
+<h2>Pengalaman Kerja</h2>
+
+<div class="job">
+  <table class="row"><tr><td class="t">IT &amp; Web Developer / Technical Support Specialist — Godsseo (Malang)</td><td class="p">2018 – Sekarang</td></tr></table>
+  <ul>
+    <li>Merancang, mengembangkan, dan memelihara aplikasi web internal serta sistem klien menggunakan PHP, MySQL,
+      JavaScript, HTML5, dan CSS3 sesuai kebutuhan alur kerja bisnis.</li>
+    <li>Mengelola arsitektur database MySQL meliputi perancangan tabel, optimasi query, migrasi data, serta audit
+      integritas catatan pengguna.</li>
+    <li>Membangun integrasi REST API, webhook, dan otomatisasi proses berkala menggunakan cron job untuk meningkatkan
+      efisiensi operasional tim.</li>
+    <li>Melakukan pengujian, deployment, analisis log aplikasi/server (Apache, Nginx, LiteSpeed), serta menerapkan
+      hardening keamanan server produksi, SSL, DNS, dan backup rutin.</li>
+    <li>Memberikan dukungan teknis langsung kepada pengguna internal serta menyusun dokumentasi teknis sistem dan
+      panduan operasional.</li>
+  </ul>
+</div>
+
+<div class="job">
+  <table class="row"><tr><td class="t">Operations Supervisor — Lembongan Dream Dive Resort (Bali)</td><td class="p">2017 – 2018</td></tr></table>
+  <ul>
+    <li>Mengawasi operasional harian lintas divisi, menyusun standar prosedur kerja (SOP), serta memastikan koordinasi
+      pelaporan administrasi berjalan akurat dan tepat waktu.</li>
+  </ul>
+</div>
+
+<div class="job">
+  <table class="row"><tr><td class="t">Admin Purchasing &amp; Sales Operations — PT Sinar Garuda Makmurindo (Gresik)</td><td class="p">Mar 2015 – Mei 2016</td></tr></table>
+  <ul>
+    <li>Mengelola administrasi pengadaan barang, pencatatan transaksi penjualan, verifikasi dokumen operasional, serta
+      rekapitulasi laporan stok dan pembelian untuk manajemen.</li>
+  </ul>
+</div>
+
+<h2>Proyek Sistem &amp; Portofolio Relevan</h2>
+
+<div class="project">
+  <table class="row"><tr><td class="t proj">CakraHR — Sistem Informasi SDM (HRIS) &amp; Payroll Multi-Cabang</td><td class="link">Demo lokal Laravel 12</td></tr></table>
+  <div class="stack"><b>Stack:</b> Laravel 12, PHP 8.2, MySQL/MariaDB, Blade + Tailwind CSS 4, PHPUnit — 34 test otomatis (122 assertion)</div>
+  <ul>
+    <li>Membangun HRIS end-to-end: data karyawan dan kontrak, absensi shift termasuk lintas hari, pengajuan cuti dan
+      lembur dengan persetujuan berjenjang, hingga payroll bulanan (BPJS, PPh 21 progresif, lembur).</li>
+    <li>Menerapkan RBAC empat peran dengan otorisasi dua lapis—middleware route dan query scope per cabang—serta audit
+      trail yang menyimpan snapshot nama pelaku; alur payroll <i>draft → processed → closed</i> mengunci periode yang
+      sudah ditutup agar data tidak dapat diubah.</li>
+    <li>Menulis 34 pengujian otomatis (122 assertion) untuk perhitungan BPJS/PPh 21, keterlambatan, validasi saldo cuti,
+      dan kontrol akses, sehingga perubahan aturan bisnis dapat diverifikasi sebelum dipakai.</li>
+  </ul>
+</div>
+
+<div class="project">
+  <table class="row"><tr><td class="t proj">On-Prem AI — Sistem Manajemen SOP, Kepatuhan &amp; Approval Berjenjang</td><td class="link">github.com/erikrizkialdianto-max/onprem-ai</td></tr></table>
+  <div class="stack"><b>Stack:</b> Python 3.12+, FastAPI, PostgreSQL 15+, RBAC, Audit Trail, Pytest (146 unit/integration test)</div>
+  <ul>
+    <li>Membangun backend REST API dengan kontrol akses berbasis peran dan pemisahan wewenang <i>maker-checker</i> yang
+      menolak persetujuan mandiri (HTTP 403)—pola yang sama dipakai pada approval cuti dan lembur di CakraHR.</li>
+    <li>Mengimplementasikan audit trail lengkap, dokumen PDF bernomor seri otomatis, webhook bertanda tangan
+      HMAC-SHA256, proteksi anti-SSRF, dan idempotency key.</li>
+  </ul>
+</div>
+
+<div class="project">
+  <table class="row"><tr><td class="t proj">BD Workspace — Pelaporan Operasional Lapangan &amp; Dashboard BI</td><td class="link">bd-workspace-theta.vercel.app</td></tr></table>
+  <div class="stack"><b>Stack:</b> JavaScript (ES6+), HTML5/CSS3 Responsive, REST API, Google Apps Script, CSV Export</div>
+  <ul>
+    <li>Mengembangkan aplikasi web responsif untuk pelaporan aktivitas tim lapangan secara <i>real-time</i> dengan
+      kompresi bukti foto (WebP), antarmuka multibahasa, dan ekspor rekap CSV bagi manajemen.</li>
+  </ul>
+</div>
+
+<h2>Pendidikan</h2>
+<div class="cols">
+  <div>
+    <div class="item">
+      <div class="t">D3 Manajemen Informatika</div>
+      <div class="s">Politeknik LP3I Malang — Lulus 2015</div>
+      <div class="d">Tugas Akhir: Perancangan Sistem Informasi E-Commerce Berbasis PHP &amp; MySQL</div>
+    </div>
+  </div>
+  <div>
+    <div class="item">
+      <div class="t">Sertifikasi Teknis (2026)</div>
+      <div class="s">cPanel University</div>
+      <div class="d">
+        cPanel &amp; WHM System Administration I &amp; II<br>
+        cPanel Professional &amp; WHM Administrator<br>
+        LiteSpeed, Imunify360 &amp; JetBackup 5
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>Kemampuan Tambahan</h2>
+<table class="skills">
+  <tr>
+    <td class="k">Bahasa</td>
+    <td>Indonesia (native) &nbsp;•&nbsp; Inggris (working proficiency untuk teknis dan dokumentasi)</td>
+  </tr>
+  <tr>
+    <td class="k">Soft skills</td>
+    <td>Komunikasi teknis, analisis masalah, kerja tim, manajemen waktu, ketelitian dokumentasi</td>
+  </tr>
+</table>
+
+<h2>Praktik Rekayasa &amp; Dokumentasi</h2>
+<ul>
+  <li>Menulis pengujian otomatis untuk logika yang menyentuh perhitungan uang (payroll, potongan, lembur) sebelum
+    perubahan aturan dipakai di data nyata.</li>
+  <li>Menyiapkan migrasi dan seeder data demo agar sistem dapat dijalankan ulang dari nol, termasuk skenario uji pada
+    periode payroll yang sudah dikunci.</li>
+  <li>Mendokumentasikan arsitektur, rumus perhitungan, batasan sistem, dan skrip demo agar aplikasi mudah dilanjutkan
+    oleh developer lain.</li>
+</ul>
+
+<div class="note">
+  <b>Kesiapan demo:</b> CakraHR berjalan penuh di Laravel 12 + MariaDB dengan data demo 28 karyawan pada 4 cabang.
+  Seluruh alur—login empat peran, absen mandiri, approval cuti, proses payroll, dan cetak slip—dapat diperagakan
+  langsung pada sesi wawancara.
+</div>
+
+<div class="foot">
+  <span>Erik Rizki Aldianto — Curriculum Vitae</span>
+  <span>Malang, Desember 2026</span>
+</div>
+
+</body>
+</html>
+
+
+
+

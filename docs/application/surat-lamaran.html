@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Surat Lamaran — Erik Rizki Aldianto</title>
+<style>
+  @page { size: A4; margin: 16mm 22mm 15mm; }
+
+  :root {
+    --blue: #1e508c;
+    --ink: #1c1f24;
+    --body: #2b3138;
+    --muted: #5d666f;
+    --line: #d6dde6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+    color: var(--body);
+    font-size: 10pt;
+    line-height: 1.44;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .date { text-align: right; color: var(--muted); margin-bottom: 5.4mm; }
+
+  .to { line-height: 1.5; }
+  .to .who { font-weight: 700; color: var(--ink); }
+
+  .subject {
+    margin-top: 5.6mm;
+    padding-bottom: 2.2mm;
+    border-bottom: 0.9pt solid var(--blue);
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 10.8pt;
+  }
+
+  p { margin-top: 2.8mm; text-align: justify; }
+  p.open { margin-top: 4.6mm; }
+
+  table.ident { width: 100%; border-collapse: collapse; margin: 3.4mm 0 0.6mm; }
+  table.ident td { padding: 0.55mm 0; vertical-align: top; font-size: 9.9pt; }
+  table.ident td.k { width: 41mm; font-weight: 700; color: var(--ink); }
+  table.ident td.c { width: 4mm; color: var(--muted); }
+
+  ul.encl { list-style: disc outside; margin: 2.6mm 0 0 10mm; padding-left: 4.4mm; }
+  ul.encl li { margin-bottom: 1.2mm; }
+  ul.encl li::marker { color: var(--blue); }
+
+  .closing { margin-top: 4.4mm; }
+  .sign { margin-top: 5mm; }
+  .sign .name {
+    margin-top: 12mm;
+    font-weight: 700;
+    color: var(--ink);
+    border-bottom: 0.7pt solid var(--ink);
+    display: inline-block;
+    padding-bottom: 0.4mm;
+  }
+</style>
+</head>
+<body>
+
+<div class="date">Malang, 16 Desember 2026</div>
+
+<div class="to">
+  Kepada Yth.<br>
+  <span class="who">HRD PT Cakra Guna Karya Nusa</span><br>
+  Jl. Raya Mondoroko No. 8, Banjararum, Kec. Singosari<br>
+  Kabupaten Malang, Jawa Timur
+</div>
+
+<div class="subject">Perihal: Lamaran Pekerjaan — IT &amp; Web Developer System (Full Stack)</div>
+
+<p class="open">Dengan hormat,</p>
+
+<p>
+  Berdasarkan informasi lowongan kerja dari PT Cakra Guna Karya Nusa, saya bermaksud mengajukan diri untuk mengisi
+  posisi <b>IT &amp; Web Developer System (Full Stack)</b>. Berikut adalah data singkat mengenai diri saya:
+</p>
+
+<table class="ident">
+  <tr><td class="k">Nama Lengkap</td><td class="c">:</td><td>Erik Rizki Aldianto</td></tr>
+  <tr><td class="k">Tempat, Tanggal Lahir</td><td class="c">:</td><td>Malang, 06 Januari 1995</td></tr>
+  <tr><td class="k">Pendidikan Terakhir</td><td class="c">:</td><td>D3 Manajemen Informatika — Politeknik LP3I Malang</td></tr>
+  <tr><td class="k">Alamat Domisili</td><td class="c">:</td><td>Perum Pandawa Green Park Blok B3A, Kedungrejo, Kec. Pakis, Kab. Malang</td></tr>
+  <tr><td class="k">Nomor Telepon / WA</td><td class="c">:</td><td>0851-7501-9595</td></tr>
+  <tr><td class="k">Email</td><td class="c">:</td><td>erikrizkialdianto@gmail.com</td></tr>
+  <tr><td class="k">GitHub / LinkedIn</td><td class="c">:</td><td>github.com/erikrizkialdianto-max | linkedin.com/in/erik-rizki-b93944448</td></tr>
+</table>
+
+<p>
+  Saya memiliki pengalaman lebih dari 8 tahun di bidang pengembangan aplikasi web full-stack, perancangan database
+  relasional (MySQL &amp; PostgreSQL), integrasi REST API, serta pengelolaan keamanan dan performa server produksi
+  berbasis Linux. Saya terbiasa menerjemahkan kebutuhan proses bisnis internal—seperti modul manajemen data karyawan
+  (HRIS), alur persetujuan berjenjang, kontrol akses berbasis peran (RBAC), serta pencatatan audit trail—menjadi
+  sistem informasi yang stabil, aman, dan terdokumentasi dengan baik.
+</p>
+
+<p>
+  Sebagai gambaran konkret, saya telah membangun <b>CakraHR</b>, aplikasi HRIS dan payroll multi-cabang dengan
+  Laravel 12 dan MySQL. Aplikasi ini mencakup data karyawan dan kontrak, absensi dengan shift lintas hari, pengajuan
+  cuti dan lembur yang disetujui berjenjang, payroll bulanan dengan perhitungan BPJS dan PPh 21, pembatasan data per
+  cabang, audit trail, serta 34 pengujian otomatis untuk menjaga ketepatan perhitungan. Aplikasi beserta data demo
+  siap saya demonstrasikan langsung pada sesi wawancara, termasuk proses payroll dan cetak slip gaji.
+</p>
+
+<p>Sebagai bahan pertimbangan Bapak/Ibu, bersama surat ini saya lampirkan:</p>
+
+<ul class="encl">
+  <li>Curriculum Vitae (CV) terbaru</li>
+  <li>Portofolio Pengembangan Sistem &amp; Aplikasi Web (studi kasus CakraHR)</li>
+  <li>Form Personal Data Pelamar yang telah diisi lengkap</li>
+</ul>
+
+<p class="closing">
+  Besar harapan saya untuk dapat berdiskusi lebih lanjut mengenai bagaimana kompetensi teknis saya dapat mendukung
+  pengembangan sistem informasi di PT Cakra Guna Karya Nusa. Atas perhatian dan kesempatan yang diberikan, saya
+  ucapkan terima kasih.
+</p>
+
+<div class="sign">
+  <div>Hormat saya,</div>
+  <div class="name">Erik Rizki Aldianto</div>
+</div>
+
+</body>
+</html>
+
+
+
