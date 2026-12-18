@@ -1,0 +1,189 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Attendance;
+use App\Models\Branch;
+use Database\Seeders\KpiBackfillSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\BuildsHris;
+use Tests\TestCase;
+
+class MobileAttendanceTest extends TestCase
+{
+    use BuildsHris, RefreshDatabase;
+
+    // PNG 1x1 transparan sebagai pengganti foto selfie terkompresi.
+    private const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+
+    private function branchWithCoords(): Branch
+    {
+        $branch = $this->buildBranch();
+        $this->branch = $branch;
+        $branch->update(['latitude' => -7.9095000, 'longitude' => 112.6645000, 'radius_meters' => 150]);
+
+        return $branch->fresh();
+    }
+
+    public function test_clock_in_dalam_radius_kantor_disetujui_otomatis_dan_kpi_tersimpan(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+        Storage::fake('public');
+        $branch = $this->branchWithCoords();
+        $employee = $this->buildEmployee(['branch_id' => $branch->id]);
+        $user = $this->buildUser('employee', $employee);
+
+        $this->actingAs($user)->post('/m/absen/clock-in', [
+            'latitude' => -7.9096000,
+            'longitude' => 112.6646000,
+            'photo' => self::TINY_PNG,
+            'kpi_target' => 'Selesaikan 12 rute distribusi',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $attendance = Attendance::where('employee_id', $employee->id)->firstOrFail();
+        $this->assertSame('kantor', $attendance->location_type);
+        $this->assertSame('approved', $attendance->approval_status);
+        $this->assertSame('Selesaikan 12 rute distribusi', $attendance->kpi_target_in);
+        $this->assertNotNull($attendance->check_in_photo);
+        Storage::disk('public')->assertExists($attendance->check_in_photo);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_clock_in_luar_radius_tanpa_tujuan_ditolak(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+        $branch = $this->branchWithCoords();
+        $employee = $this->buildEmployee(['branch_id' => $branch->id]);
+        $user = $this->buildUser('employee', $employee);
+
+        $this->actingAs($user)->post('/m/absen/clock-in', [
+            'latitude' => -7.3360000,
+            'longitude' => 112.7350000,
+        ])->assertSessionHasErrors('attendance');
+
+        $this->assertSame(0, Attendance::where('employee_id', $employee->id)->count());
+
+        Carbon::setTestNow();
+    }
+
+    public function test_clock_in_luar_radius_pending_lalu_disetujui_hr_dan_clock_out_kpi(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:05:00');
+        $branch = $this->branchWithCoords();
+        $employee = $this->buildEmployee(['branch_id' => $branch->id]);
+        $user = $this->buildUser('employee', $employee);
+
+        $this->actingAs($user)->post('/m/absen/clock-in', [
+            'latitude' => -7.3360000,
+            'longitude' => 112.7350000,
+            'note' => 'Kunjungan outlet Surabaya',
+            'kpi_target' => 'Kunjungi 8 outlet',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $attendance = Attendance::where('employee_id', $employee->id)->firstOrFail();
+        $this->assertSame('luar_kota', $attendance->location_type);
+        $this->assertSame('pending', $attendance->approval_status);
+
+        $hr = $this->buildUser('hr', $this->buildEmployee());
+        $this->actingAs($hr)->post(route('attendance.approve', $attendance))->assertRedirect();
+
+        $attendance->refresh();
+        $this->assertSame('approved', $attendance->approval_status);
+        $this->assertNotNull($attendance->approved_at);
+
+        Carbon::setTestNow('2026-06-01 17:10:00');
+        $this->actingAs($user)->post('/m/absen/clock-out', [
+            'latitude' => -7.3361000,
+            'longitude' => 112.7351000,
+            'kpi_result' => '7 dari 8 outlet terkunjungi',
+            'kpi_achievement_pct' => 88,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $attendance->refresh();
+        $this->assertSame('17:10', $attendance->check_out);
+        $this->assertSame('7 dari 8 outlet terkunjungi', $attendance->kpi_result_out);
+        $this->assertSame(88, $attendance->kpi_achievement_pct);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_backfill_mengisi_kpi_baris_hadir_saja_dan_rekap_tampil(): void
+    {
+        Carbon::setTestNow('2026-06-15 09:00:00');
+
+        $employee = $this->buildEmployee();
+        $present = Attendance::create([
+            'employee_id' => $employee->id,
+            'attendance_date' => '2026-06-10',
+            'check_in' => '08:00',
+            'check_out' => '17:00',
+            'status' => 'present',
+        ]);
+        $absent = Attendance::create([
+            'employee_id' => $employee->id,
+            'attendance_date' => '2026-06-11',
+            'status' => 'absent',
+        ]);
+
+        (new KpiBackfillSeeder)->run();
+        (new KpiBackfillSeeder)->run(); // idempoten: run kedua tidak mengubah nilai
+
+        $present->refresh();
+        $this->assertNotNull($present->kpi_target_in);
+        $this->assertNotNull($present->kpi_result_out);
+        $this->assertGreaterThan(0, $present->kpi_achievement_pct);
+        $this->assertNotNull($present->kpi_supervisor_score);
+
+        $this->assertNull($absent->fresh()->kpi_target_in);
+
+        $hr = $this->buildUser('hr', $this->buildEmployee());
+        $this->actingAs($hr)->get('/attendance?month=6&year=2026')
+            ->assertOk()
+            ->assertSee('Rekap KPI')
+            ->assertSee('Penilaian Atasan');
+
+        Carbon::setTestNow();
+    }
+
+    public function test_penilaian_atasan_hanya_bisa_diisi_atasan_dan_valid(): void
+    {
+        Carbon::setTestNow('2026-06-15 09:00:00');
+
+        $employee = $this->buildEmployee();
+        $attendance = Attendance::create([
+            'employee_id' => $employee->id,
+            'attendance_date' => '2026-06-10',
+            'check_in' => '08:00',
+            'check_out' => '17:00',
+            'status' => 'present',
+            'kpi_target_in' => 'Target harian',
+            'kpi_result_out' => 'Selesai',
+            'kpi_achievement_pct' => 90,
+        ]);
+
+        $hr = $this->buildUser('hr', $this->buildEmployee());
+        $this->actingAs($hr)->post(route('attendance.supervisor-score', $attendance), [
+            'kpi_supervisor_score' => 87.5,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame(87.5, (float) $attendance->fresh()->kpi_supervisor_score);
+
+        // Skor di luar 0–100 ditolak.
+        $this->actingAs($hr)->post(route('attendance.supervisor-score', $attendance), [
+            'kpi_supervisor_score' => 120,
+        ])->assertSessionHasErrors('kpi_supervisor_score');
+
+        // Karyawan biasa tidak bisa menilai.
+        $staff = $this->buildUser('employee', $employee);
+        $this->actingAs($staff)->post(route('attendance.supervisor-score', $attendance), [
+            'kpi_supervisor_score' => 50,
+        ])->assertForbidden();
+
+        $this->assertSame(87.5, (float) $attendance->fresh()->kpi_supervisor_score);
+
+        Carbon::setTestNow();
+    }
+}

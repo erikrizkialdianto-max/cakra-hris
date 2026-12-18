@@ -1,0 +1,17 @@
+{
+  "name": "CakraHR Absensi Mobile",
+  "short_name": "CakraHR",
+  "start_url": "/m/absen",
+  "scope": "/m/absen",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/images/logo.png",
+      "sizes": "179x181",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

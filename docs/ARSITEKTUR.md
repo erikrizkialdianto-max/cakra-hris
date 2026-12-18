@@ -1,0 +1,149 @@
+# Arsitektur CakraHR
+
+Dokumen ini menjelaskan alur request, pembagian tanggung jawab, dan keputusan teknis
+yang diambil — termasuk trade-off-nya.
+
+## 1. Lapisan aplikasi
+
+```
+Request
+  │
+  ├─ Middleware web        : session, CSRF, cookie
+  ├─ Middleware role       : EnsureRole (admin/hr/manager/employee)
+  │
+  ├─ Controller            : validasi input, otorisasi konteks, panggil service
+  │     └─ Form Request?   : tidak dipakai; validasi inline agar mudah dibaca
+  │
+  ├─ Service               : aturan bisnis (payroll, absensi, logging)
+  │     ├─ PayrollCalculator : fungsi murni, tanpa I/O selain query lembur
+  │     ├─ PayrollService    : transaksi DB + idempotensi proses
+  │     ├─ AttendanceService : hitung terlambat/pulang cepat dari shift
+  │     └─ ActivityLogger    : catat audit
+  │
+  ├─ Model / Eloquent      : relasi, cast, accessor, scope (visibleTo, active)
+  └─ View (Blade)          : presentasi; tanpa query bisnis
+```
+
+Prinsipnya: **controller tipis, service tebal, view bodoh**. Perhitungan uang tidak
+pernah ditulis di Blade atau controller.
+
+## 2. Otorisasi
+
+Ada dua lapis:
+
+1. **Route middleware** (`role:admin,hr`) untuk menolak akses modul.
+2. **Scope data** (`Employee::visibleTo($user)`) untuk membatasi baris yang terlihat:
+
+```php
+// app/Models/Employee.php
+public function scopeVisibleTo(Builder $query, ?User $user): Builder
+{
+    if (in_array($user->role, ['admin', 'hr'])) return $query;
+    if ($user->role === 'manager' && $user->employee?->branch_id) {
+        return $query->where('branch_id', $user->employee->branch_id);
+    }
+    return $query->whereKey($user->employee_id);
+}
+```
+
+Konsekuensinya, manager yang menebak ID karyawan cabang lain tetap mendapat 403
+karena `EmployeeController@show` memeriksa ulang lewat scope yang sama.
+
+Pengecekan tambahan yang tidak cukup di middleware:
+
+- Karyawan hanya boleh melihat slip gajinya sendiri.
+- HR tetap tidak bisa menyetujui cuti miliknya sendiri (dicek di controller).
+- Admin tidak bisa menonaktifkan atau menurunkan role akunnya sendiri.
+
+## 3. Alur payroll
+
+```
+Periode dibuat (draft)
+   │  POST /payroll/{period}/process
+   ▼
+PayrollService::process()
+   ├─ DB::transaction
+   ├─ ambil karyawan aktif pada rentang periode
+   ├─ hapus payroll lama periode itu (idempoten)
+   ├─ PayrollCalculator::compute() per karyawan
+   ├─ simpan payroll + rincian komponen
+   └─ status = processed, processed_at, processed_by
+   │
+   │  POST /payroll/{period}/close
+   ▼
+status = closed  →  process() menolak (RuntimeException)
+```
+
+**Kenapa dihapus lalu dihitung ulang?** Payroll adalah data turunan dari absensi dan
+lembur. Menyimpan versi lama berisiko double-count. Selama periode belum ditutup,
+menghitung ulang aman. Setelah ditutup, data dikunci permanen supaya slip yang sudah
+dibagikan tidak berubah.
+
+**Kenapa `processed` dan `closed` dipisah?** HR butuh kesempatan memeriksa hasil
+sebelum mengunci. Draft → proses → review → tutup adalah alur kerja nyata, bukan
+sekadar status kosmetik.
+
+## 4. Perhitungan absensi
+
+`AttendanceService::apply()` menghitung:
+
+- `late_minutes` = selisih jam masuk aktual vs jam mulai shift.
+- `early_out_minutes` = selisih jam pulang aktual vs jam selesai shift.
+- Dukungan shift lintas hari (mis. 23.00–07.00) lewat `is_cross_day`.
+- Status `present` otomatis menjadi `late` bila ada keterlambatan.
+
+Absensi yang berasal dari cuti diset `leave` dan tidak dihitung terlambat.
+
+## 5. Audit log
+
+Setiap aksi penting memanggil `ActivityLogger::log(action, entity, id, detail)`.
+Tabel `activity_logs` menyimpan `actor_name` (snapshot) selain `user_id`, supaya
+riwayat tetap terbaca meskipun akun dihapus atau diganti nama.
+
+Yang dicatat: login/logout, CRUD karyawan & kontrak, absensi, pengajuan/approval cuti
+dan lembur, proses/tutup payroll, perubahan master data, dan perubahan akun.
+
+## 6. Keputusan & trade-off
+
+| Keputusan | Alasan | Konsekuensi |
+|---|---|---|
+| Auth custom, tanpa Breeze | Mengontrol alur login, rate limit, dan audit | Perlu menulis sendiri reset password |
+| Role sebagai kolom `users.role` | Cukup untuk 4 peran; sederhana | Belum mendukung permission granular |
+| Scope cabang di model | Satu sumber kebenaran untuk semua query | Semua query harus lewat scope |
+| Payroll dihitung ulang, bukan disimpan sebagai draft | Menghindari data basi | Proses ulang O(n) per periode |
+| Rincian payroll disimpan per komponen | Slip gaji historis tetap akurat | Tabel detail lebih besar |
+| Tailwind 4 via Vite | Build modern, tanpa CDN | Perlu `npm run build` saat deploy |
+| Tanpa queue/worker | Demo lokal, proses sinkron | Email/notifikasi berat belum cocok |
+
+## 7. Skema data inti
+
+```mermaid
+erDiagram
+    companies ||--o{ branches : punya
+    companies ||--o{ departments : punya
+    branches ||--o{ employees : menempatkan
+    departments ||--o{ employees : menaungi
+    positions ||--o{ employees : menjabat
+    employees ||--o{ contracts : menandatangani
+    employees ||--o{ attendances : absen
+    employees ||--o{ leave_requests : mengajukan
+    employees ||--o{ overtime_requests : lembur
+    employees ||--o{ payrolls : digaji
+    payroll_periods ||--o{ payrolls : berisi
+    payrolls ||--o{ payroll_details : merinci
+    leave_types ||--o{ leave_requests : mengklasifikasi
+    shifts ||--o{ attendances : mengatur
+    users ||--o| employees : terhubung
+```
+
+## 8. Pengujian
+
+Test memakai SQLite in-memory (`phpunit.xml`) supaya cepat dan tidak menyentuh
+database demo. Yang diuji adalah aturan, bukan markup:
+
+- `PayrollCalculatorTest` — angka BPJS, cap, lembur, PPh 21, PTKP.
+- `PayrollServiceTest` — idempotensi, karyawan aktif, penguncian periode.
+- `AttendanceServiceTest` — terlambat, pulang cepat, shift lintas hari, absen mandiri.
+- `LeaveValidationTest` — saldo cuti, tanggal bertumpuk, akhir pekan.
+- `AuthAndAccessTest` — login, akun nonaktif, RBAC, scope cabang, slip pribadi,
+  ganti kata sandi.

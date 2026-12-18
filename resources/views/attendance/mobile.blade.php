@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0f172a">
+    <title>Absensi Mobile — CakraHR</title>
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="min-h-screen bg-slate-100">
+<div class="mx-auto w-full max-w-md px-4 py-5">
+    <div class="mb-4 flex items-center gap-3">
+        <img src="{{ asset('images/logo.png') }}" alt="Logo PT Cakra Guna Karya Nusa" class="h-11 w-11 rounded-xl object-cover">
+        <div>
+            <div class="text-base font-bold leading-tight text-slate-900">Absensi Mobile</div>
+            <div class="text-xs text-slate-500">{{ $employee->full_name }} &mdash; {{ $employee->branch?->name ?? 'Tanpa cabang' }}</div>
+        </div>
+        <a href="{{ route('attendance.index') }}" class="btn-secondary btn-sm ml-auto">Web</a>
+    </div>
+
+    @if(session('success'))
+        <div class="alert-success mb-4">✓ <span>{{ session('success') }}</span></div>
+    @endif
+    @if($errors->any())
+        <div class="alert-error mb-4"><span class="font-bold">!</span><div>{{ $errors->first() }}</div></div>
+    @endif
+
+    <div class="card mb-4">
+        <div class="card-body text-sm text-slate-600">
+            <div class="font-semibold text-slate-800">{{ now()->isoFormat('dddd, D MMMM Y') }}</div>
+            @if($attendance?->check_in)
+                Masuk <span class="font-semibold text-slate-800">{{ $attendance->check_in }}</span>
+                @if($attendance->check_out)
+                    &middot; Pulang <span class="font-semibold text-slate-800">{{ $attendance->check_out }}</span>
+                @endif
+                &middot; {{ $attendance->location_label }} ({{ $attendance->approval_label }})
+                @if($attendance->kpi_target_in)
+                    <div class="mt-2 text-xs"><span class="font-semibold">Target hari ini:</span> {{ $attendance->kpi_target_in }}</div>
+                @endif
+                @if($attendance->kpi_result_out)
+                    <div class="mt-1 text-xs"><span class="font-semibold">Realisasi:</span> {{ $attendance->kpi_result_out }} ({{ $attendance->kpi_achievement_pct }}%)</div>
+                @endif
+                @if($attendance->kpi_supervisor_score !== null)
+                    <div class="mt-1 text-xs"><span class="font-semibold">Skor atasan:</span> {{ number_format($attendance->kpi_supervisor_score, 1) }} / 100</div>
+                @endif
+            @else
+                Anda belum absen masuk hari ini.
+            @endif
+            <div id="gps-info" class="mt-2 text-xs text-slate-500">GPS belum dibaca. Izinkan akses lokasi saat diminta.</div>
+            <div id="distance-info" class="mt-1 text-xs font-semibold"></div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body space-y-3">
+            <video id="cam" autoplay playsinline muted class="w-full rounded-xl bg-slate-900"></video>
+            <canvas id="snap" class="hidden"></canvas>
+            <img id="preview" class="hidden w-full rounded-xl" alt="Foto selfie">
+            <div class="flex gap-2">
+                <button type="button" id="btn-camera" class="btn-secondary flex-1">📷 Buka kamera</button>
+                <button type="button" id="btn-capture" class="btn-primary flex-1" disabled>Ambil foto</button>
+            </div>
+            <p class="text-[11px] text-slate-400">Foto dikompresi di HP (±50 KB) sebelum dikirim.</p>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ route('mobile.clock-in') }}" class="card mb-4">
+        @csrf
+        <input type="hidden" name="latitude" class="lat">
+        <input type="hidden" name="longitude" class="lng">
+        <input type="hidden" name="photo" class="photo">
+        <div class="card-body space-y-3">
+            <div>
+                <label class="label">Target kerja hari ini (KPI)</label>
+                <textarea name="kpi_target" rows="2" class="input" placeholder="Contoh: Selesaikan 12 rute distribusi area Malang">{{ old('kpi_target') }}</textarea>
+            </div>
+            <div>
+                <label class="label">Tujuan dinas luar <span class="text-slate-400">(wajib bila di luar radius kantor)</span></label>
+                <input name="note" value="{{ old('note') }}" class="input" maxlength="255" placeholder="Contoh: Kunjungan outlet Singosari">
+            </div>
+            <button type="submit" class="btn-primary w-full" @disabled($attendance?->check_in)>Absen masuk</button>
+        </div>
+    </form>
+
+    <form method="POST" action="{{ route('mobile.clock-out') }}" class="card">
+        @csrf
+        <input type="hidden" name="latitude" class="lat">
+        <input type="hidden" name="longitude" class="lng">
+        <input type="hidden" name="photo" class="photo">
+        <div class="card-body space-y-3">
+            <div>
+                <label class="label">Realisasi capaian hari ini</label>
+                <textarea name="kpi_result" rows="2" class="input" placeholder="Contoh: 11 dari 12 rute selesai, 1 outlet tutup">{{ old('kpi_result') }}</textarea>
+            </div>
+            <div>
+                <label class="label">Persentase capaian (%)</label>
+                <input type="number" name="kpi_achievement_pct" min="0" max="100" value="{{ old('kpi_achievement_pct', 0) }}" class="input">
+            </div>
+            <button type="submit" class="btn-secondary w-full" @disabled(! $attendance?->check_in || $attendance?->check_out)>Absen pulang</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    const branchLat = {{ $employee->branch?->latitude !== null ? $employee->branch->latitude : 'null' }};
+    const branchLng = {{ $employee->branch?->longitude !== null ? $employee->branch->longitude : 'null' }};
+    const branchRadius = {{ (int) ($employee->branch?->radius_meters ?? 100) }};
+
+    function haversineMeters(lat1, lng1, lat2, lng2) {
+        const R = 6371000, toRad = d => d * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    // --- GPS ---
+    if ('geolocation' in navigator) {
+        navigator.geolocation.watchPosition(pos => {
+            const { latitude, longitude } = pos.coords;
+            document.querySelectorAll('.lat').forEach(el => el.value = latitude.toFixed(7));
+            document.querySelectorAll('.lng').forEach(el => el.value = longitude.toFixed(7));
+            document.getElementById('gps-info').textContent = `GPS: ${latitude.toFixed(5)}, ${longitude.toFixed(5)} (±${Math.round(pos.coords.accuracy)} m)`;
+            const info = document.getElementById('distance-info');
+            if (branchLat !== null && branchLng !== null) {
+                const dist = haversineMeters(latitude, longitude, branchLat, branchLng);
+                if (dist <= branchRadius) {
+                    info.textContent = `✓ ${Math.round(dist)} m dari kantor (radius ${branchRadius} m)`;
+                    info.className = 'mt-1 text-xs font-semibold text-emerald-600';
+                } else {
+                    info.textContent = `⚠ ${Math.round(dist)} m dari kantor — di luar radius, akan tercatat dinas luar (pending approval)`;
+                    info.className = 'mt-1 text-xs font-semibold text-amber-600';
+                }
+            }
+        }, () => {
+            document.getElementById('gps-info').textContent = 'GPS gagal dibaca. Absen dari menu web tetap bisa tanpa GPS.';
+        }, { enableHighAccuracy: true });
+    }
+
+    // --- Kamera + kompresi canvas 480px JPEG 0.7 ---
+    const video = document.getElementById('cam');
+    const captureBtn = document.getElementById('btn-capture');
+    document.getElementById('btn-camera').addEventListener('click', async () => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+            video.srcObject = stream;
+            captureBtn.disabled = false;
+        } catch (e) {
+            document.getElementById('gps-info').textContent = 'Kamera tidak dapat dibuka di perangkat/browser ini.';
+        }
+    });
+    captureBtn.addEventListener('click', () => {
+        const canvas = document.getElementById('snap');
+        const scale = Math.min(1, 480 / video.videoWidth);
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+        document.querySelectorAll('.photo').forEach(el => el.value = dataUrl);
+        const preview = document.getElementById('preview');
+        preview.src = dataUrl;
+        preview.classList.remove('hidden');
+        video.srcObject?.getTracks().forEach(t => t.stop());
+        captureBtn.disabled = true;
+    });
+</script>
+</body>
+</html>
