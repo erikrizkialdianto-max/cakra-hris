@@ -55,6 +55,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/m/absen', [MobileAttendanceController::class, 'show'])->name('mobile.attendance');
     Route::post('/m/absen/clock-in', [MobileAttendanceController::class, 'clockIn'])->name('mobile.clock-in');
     Route::post('/m/absen/clock-out', [MobileAttendanceController::class, 'clockOut'])->name('mobile.clock-out');
+    Route::post('/m/absen/kpi-target', [MobileAttendanceController::class, 'updateKpiTarget'])->name('mobile.kpi-target');
+    Route::post('/m/absen/kpi-result', [MobileAttendanceController::class, 'updateKpiResult'])->name('mobile.kpi-result');
 
     Route::middleware('role:admin,hr,manager')->group(function () {
         Route::post('/attendance/{attendance}/supervisor-score', [AttendanceController::class, 'supervisorScore'])->name('attendance.supervisor-score');

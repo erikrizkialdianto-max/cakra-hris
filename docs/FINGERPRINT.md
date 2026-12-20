@@ -19,6 +19,25 @@ memetakan PIN/ruang lingkup perangkat → memanggil prosesor event yang
 sama (`DeviceAttendanceController`), termasuk idempotensi untuk retry
 pengiriman mesin.
 
+## KPI diisi di mana?
+
+Mesin fingerprint tidak punya keyboard bebas yang praktis untuk menulis
+KPI — dan memang tidak perlu. Pemisahan tugasnya:
+
+- **Mesin** membuktikan kehadiran: siapa, kapan, dan di cabang mana
+  (tap sidik jari/wajah). Itu satu-satunya data yang masuk lewat
+  adapter.
+- **Karyawan** mengisi produktivitas sendiri di halaman mobile/PWA:
+  target KPI setelah absen masuk tercatat, realisasi + persentase
+  setelah absen pulang tercatat (`POST /m/absen/kpi-target` dan
+  `/m/absen/kpi-result`) — berlaku juga bila yang mencatat masuk/pulang
+  adalah mesin, bukan HP karyawan.
+- **Atasan** menilai dari web (`supervisor-score` di menu Absensi).
+
+Ketiganya bertemu di satu baris `attendances` yang sama per
+karyawan per tanggal, jadi rekap KPI tidak peduli kehadiran dicatat
+dari mesin, HP, atau input manual HR.
+
 ## Tiga pola integrasi
 
 ### 1. Push dari mesin (ADMS) — pola yang direkomendasikan

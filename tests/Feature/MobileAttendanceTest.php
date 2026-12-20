@@ -341,4 +341,62 @@ class MobileAttendanceTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_kpi_bisa_diisi_setelah_absen_dicatat_mesin(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+        $employee = $this->buildEmployee();
+        $user = $this->buildUser('employee', $employee);
+
+        // Absen masuk tercatat dari mesin fingerprint (bukan dari HP karyawan).
+        $attendance = Attendance::create([
+            'employee_id' => $employee->id,
+            'attendance_date' => '2026-06-01',
+            'check_in' => '07:58',
+            'status' => 'present',
+            'location_type' => 'kantor',
+            'approval_status' => 'approved',
+            'note' => 'Mesin absensi: Mesin Uji',
+        ]);
+
+        $this->postMobileAs($user, route('mobile.kpi-target'), [
+            'kpi_target' => 'Selesaikan 12 rute distribusi',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('Selesaikan 12 rute distribusi', $attendance->fresh()->kpi_target_in);
+
+        // Pulang juga dicatat mesin, realisasi KPI menyusul dari HP.
+        $attendance->update(['check_out' => '17:05']);
+        $this->postMobileAs($user, route('mobile.kpi-result'), [
+            'kpi_result' => '11 dari 12 rute selesai',
+            'kpi_achievement_pct' => 92,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $attendance->refresh();
+        $this->assertSame('11 dari 12 rute selesai', $attendance->kpi_result_out);
+        $this->assertSame(92, $attendance->kpi_achievement_pct);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_kpi_tidak_bisa_diisi_dari_desktop(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+        $employee = $this->buildEmployee();
+        $user = $this->buildUser('employee', $employee);
+        $attendance = Attendance::create([
+            'employee_id' => $employee->id,
+            'attendance_date' => '2026-06-01',
+            'check_in' => '07:58',
+            'status' => 'present',
+        ]);
+
+        $this->actingAs($user)
+            ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0'])
+            ->post(route('mobile.kpi-target'), ['kpi_target' => 'Harus ditolak'])
+            ->assertSessionHasErrors('attendance');
+
+        $this->assertNull($attendance->fresh()->kpi_target_in);
+
+        Carbon::setTestNow();
+    }
 }
