@@ -63,6 +63,10 @@
             <h2 class="text-2xl font-bold text-slate-900">Masuk ke akun Anda</h2>
             <p class="mt-1 text-sm text-slate-500">Gunakan email kantor dan kata sandi.</p>
 
+            @if(session('success'))
+                <div class="alert-success mt-5">{{ session('success') }}</div>
+            @endif
+
             @if($errors->any())
                 <div class="alert-error mt-5">{{ $errors->first() }}</div>
             @endif
@@ -79,10 +83,13 @@
                     <input id="password" name="password" type="password" value="password"
                            class="input" required autocomplete="current-password">
                 </div>
-                <label class="flex items-center gap-2 text-sm text-slate-600">
-                    <input type="checkbox" name="remember" value="1" class="rounded border-slate-300 text-emerald-600">
-                    Ingat saya
-                </label>
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center gap-2 text-sm text-slate-600">
+                        <input type="checkbox" name="remember" value="1" class="rounded border-slate-300 text-emerald-600">
+                        Ingat saya
+                    </label>
+                    <a href="{{ route('password.request') }}" class="text-sm font-semibold text-emerald-700 hover:underline">Lupa kata sandi?</a>
+                </div>
                 <button type="submit" class="btn-primary w-full">Masuk</button>
             </form>
 

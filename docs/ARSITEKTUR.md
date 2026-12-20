@@ -107,7 +107,7 @@ dan lembur, proses/tutup payroll, perubahan master data, dan perubahan akun.
 
 | Keputusan | Alasan | Konsekuensi |
 |---|---|---|
-| Auth custom, tanpa Breeze | Mengontrol alur login, rate limit, dan audit | Perlu menulis sendiri reset password |
+| Auth custom, tanpa Breeze | Mengontrol alur login, rate limit, dan audit | Reset kata sandi memakai broker Laravel + email; SMTP sungguhan perlu diset di production (`MAIL_MAILER=log` hanya untuk demo) |
 | Role sebagai kolom `users.role` | Cukup untuk 4 peran; sederhana | Belum mendukung permission granular |
 | Scope cabang di model | Satu sumber kebenaran untuk semua query | Semua query harus lewat scope |
 | Payroll dihitung ulang, bukan disimpan sebagai draft | Menghindari data basi | Proses ulang O(n) per periode |

@@ -114,7 +114,8 @@ Jawab jujur:
 
 > "PPh 21 masih metode disetahunkan sederhana, belum TER bulanan dan penyesuaian Desember.
 > Absensi masih manual, belum integrasi fingerprint. Multi-company ada di skema tapi
-> belum ada switcher di UI. Untuk produksi tiga hal itu yang pertama saya kerjakan."
+> belum ada switcher di UI. Reset kata sandi dan email notifikasi approval sudah jalan,
+> tapi masih mode log — tinggal SMTP sungguhan. Untuk produksi tiga hal pertama itu yang saya kerjakan."
 
 ## Kalau diminta live coding
 
