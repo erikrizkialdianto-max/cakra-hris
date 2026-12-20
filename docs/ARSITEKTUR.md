@@ -94,6 +94,26 @@ sekadar status kosmetik.
 
 Absensi yang berasal dari cuti diset `leave` dan tidak dihitung terlambat.
 
+### 4b. Absensi mandiri khusus mobile + anti fake GPS
+
+Absen masuk/pulang mandiri hanya diterima dari browser HP / PWA terpasang:
+`MobileAttendanceController` menolak User-Agent desktop di server (bukan
+sekadar menyembunyikan tombol). Pemeriksaan tambahan yang tersimpan di
+kolom `*_gps_accuracy` dan `*_captured_at`:
+
+- akurasi GPS > 250 m ditolak;
+- waktu tangkap GPS perangkat yang terlalu jauh di masa depan (> 5 menit
+  dari waktu server) atau sudah terlalu lama (> 24 jam, mis. antrean
+  offline basi) ditolak;
+- absen pulang yang jaraknya dari titik absen masuk mustahil dicapai
+  dalam waktu sesingkat itu (> 250 km/jam) ditolak.
+
+Batasan yang diterima secara sadar: User-Agent bisa dipalsukan tool
+teknis dan koordinat GPS dari browser web bisa dipalsukan aplikasi mock
+location — web API tidak menyediakan flag `isMocked` seperti aplikasi
+native. Deteksi mock location yang kuat memerlukan aplikasi Android/iOS
+native (mis. Play Integrity / `isFromMockProvider`).
+
 ## 5. Audit log
 
 Setiap aksi penting memanggil `ActivityLogger::log(action, entity, id, detail)`.

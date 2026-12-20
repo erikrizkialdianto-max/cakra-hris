@@ -76,6 +76,8 @@
         @csrf
         <input type="hidden" name="latitude" class="lat">
         <input type="hidden" name="longitude" class="lng">
+        <input type="hidden" name="gps_accuracy" class="gps-acc">
+        <input type="hidden" name="captured_at" class="gps-time">
         <input type="hidden" name="photo" class="photo">
         <div class="card-body space-y-3">
             <div>
@@ -94,6 +96,8 @@
         @csrf
         <input type="hidden" name="latitude" class="lat">
         <input type="hidden" name="longitude" class="lng">
+        <input type="hidden" name="gps_accuracy" class="gps-acc">
+        <input type="hidden" name="captured_at" class="gps-time">
         <input type="hidden" name="photo" class="photo">
         <div class="card-body space-y-3">
             <div>
@@ -127,6 +131,8 @@
             const { latitude, longitude } = pos.coords;
             document.querySelectorAll('.lat').forEach(el => el.value = latitude.toFixed(7));
             document.querySelectorAll('.lng').forEach(el => el.value = longitude.toFixed(7));
+            document.querySelectorAll('.gps-acc').forEach(el => el.value = Math.round(pos.coords.accuracy ?? 0));
+            document.querySelectorAll('.gps-time').forEach(el => el.value = new Date().toISOString());
             document.getElementById('gps-info').textContent = `GPS: ${latitude.toFixed(5)}, ${longitude.toFixed(5)} (±${Math.round(pos.coords.accuracy)} m)`;
             const info = document.getElementById('distance-info');
             if (branchLat !== null && branchLng !== null) {

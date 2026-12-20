@@ -60,7 +60,7 @@ Logout, login sebagai `erik@cakrahr.test` / `password`.
 
 Klik **Absen masuk**, lalu **Absen pulang**.
 
-Halaman ini juga PWA: dapat di-install dari menu browser (ikon CakraHR di layar utama), dan absen saat offline masuk antrean di HP lalu terkirim otomatis begitu online.
+Halaman ini juga PWA: dapat di-install dari menu browser (ikon CakraHR di layar utama), dan absen saat offline masuk antrean di HP lalu terkirim otomatis begitu online. Absen mandiri memang khusus dari HP — di laptop tombolnya tidak berfungsi dan server menolaknya; GPS dengan akurasi buruk atau titik pulang yang mustahil juga ditolak.
 
 > "Kalau tombol ditekan dua kali, sistem menolak dan tidak membuat baris ganda."
 

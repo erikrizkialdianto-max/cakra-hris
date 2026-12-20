@@ -53,4 +53,13 @@ return [
 
     'biaya_jabatan_rate' => 0.05,
     'biaya_jabatan_max' => 6_000_000,
+
+    // Keamanan absensi mandiri (hanya dari HP + anti fake GPS dasar di server)
+    'attendance_security' => [
+        'require_mobile_user_agent' => true,
+        'gps_max_accuracy_meters' => 250,
+        'max_future_clock_skew_seconds' => 300,
+        'max_captured_age_seconds' => 86400,
+        'max_travel_speed_kmh' => 250,
+    ],
 ];

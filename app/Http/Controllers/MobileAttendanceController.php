@@ -8,6 +8,7 @@ use App\Services\AttendanceService;
 use App\Services\EmailNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -40,13 +41,23 @@ class MobileAttendanceController extends Controller
 
     public function clockIn(Request $request): RedirectResponse
     {
+        if ($guard = $this->guardMobileDevice($request)) {
+            return $guard;
+        }
+
         $data = $request->validate([
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'gps_accuracy' => ['required', 'numeric', 'min:0', 'max:1000'],
+            'captured_at' => ['required', 'date'],
             'photo' => ['nullable', 'string'],
             'kpi_target' => ['nullable', 'string', 'max:2000'],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if ($gpsError = $this->gpsSecurityError($data)) {
+            return back()->withInput()->withErrors(['attendance' => $gpsError]);
+        }
 
         $employee = $request->user()->employee;
         if (! $employee) {
@@ -90,6 +101,8 @@ class MobileAttendanceController extends Controller
         $attendance->approval_status = $approvalStatus;
         $attendance->check_in_lat = $data['latitude'];
         $attendance->check_in_lng = $data['longitude'];
+        $attendance->check_in_gps_accuracy = $data['gps_accuracy'];
+        $attendance->check_in_captured_at = $data['captured_at'];
         $attendance->check_in_photo = $this->storePhoto($data['photo'] ?? null, 'in', $employee->id);
         $attendance->kpi_target_in = $data['kpi_target'] ?? null;
         if ($locationType === 'luar_kota') {
@@ -124,13 +137,23 @@ class MobileAttendanceController extends Controller
 
     public function clockOut(Request $request): RedirectResponse
     {
+        if ($guard = $this->guardMobileDevice($request)) {
+            return $guard;
+        }
+
         $data = $request->validate([
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'gps_accuracy' => ['required', 'numeric', 'min:0', 'max:1000'],
+            'captured_at' => ['required', 'date'],
             'photo' => ['nullable', 'string'],
             'kpi_result' => ['nullable', 'string', 'max:2000'],
             'kpi_achievement_pct' => ['nullable', 'integer', 'between:0,100'],
         ]);
+
+        if ($gpsError = $this->gpsSecurityError($data)) {
+            return back()->withInput()->withErrors(['attendance' => $gpsError]);
+        }
 
         $employee = $request->user()->employee;
         if (! $employee) {
@@ -146,6 +169,10 @@ class MobileAttendanceController extends Controller
             return back()->withErrors(['attendance' => 'Belum ada absen masuk hari ini.']);
         }
 
+        if ($travelError = $this->impossibleTravelError($request, $attendance, (float) $data['latitude'], (float) $data['longitude'])) {
+            return back()->withInput()->withErrors(['attendance' => $travelError]);
+        }
+
         if ($attendance->check_out) {
             return back()->withErrors(['attendance' => 'Anda sudah absen pulang hari ini pukul '.$attendance->check_out.'.']);
         }
@@ -153,6 +180,8 @@ class MobileAttendanceController extends Controller
         $attendance->check_out = now()->format('H:i');
         $attendance->check_out_lat = $data['latitude'];
         $attendance->check_out_lng = $data['longitude'];
+        $attendance->check_out_gps_accuracy = $data['gps_accuracy'];
+        $attendance->check_out_captured_at = $data['captured_at'];
         $attendance->check_out_photo = $this->storePhoto($data['photo'] ?? null, 'out', $employee->id);
         $attendance->kpi_result_out = $data['kpi_result'] ?? null;
         $attendance->kpi_achievement_pct = (int) ($data['kpi_achievement_pct'] ?? 0);
@@ -162,6 +191,93 @@ class MobileAttendanceController extends Controller
         ActivityLogger::log('update', 'attendance', $attendance->id, "Absen mobile pulang {$employee->full_name} pukul {$attendance->check_out}");
 
         return back()->with('success', 'Absen pulang tercatat pukul '.$attendance->check_out.'.');
+    }
+
+    /**
+     * Absensi mandiri hanya dari HP. Browser desktop ditolak di server,
+     * bukan sekadar disembunyikan tampilannya. User-Agent bisa dipalsukan
+     * tool teknis, jadi ini penghalang praktis — bukan jaminan absolut.
+     */
+    private function guardMobileDevice(Request $request): ?RedirectResponse
+    {
+        if (! config('hris.attendance_security.require_mobile_user_agent', true)) {
+            return null;
+        }
+
+        if ($this->isMobileRequest($request)) {
+            return null;
+        }
+
+        return back()->withErrors(['attendance' => 'Absen mandiri hanya bisa dilakukan dari HP. Buka halaman ini lewat browser HP atau aplikasi CakraHR yang terpasang.']);
+    }
+
+    private function isMobileRequest(Request $request): bool
+    {
+        if ($request->header('Sec-CH-UA-Mobile') === '?1') {
+            return true;
+        }
+
+        return (bool) preg_match('/Android|iPhone|iPad|iPod|Mobile/i', (string) $request->userAgent());
+    }
+
+    /**
+     * Anti fake GPS dasar yang bisa diverifikasi server:
+     * akurasi sinyal terlalu buruk, atau waktu tangkap GPS perangkat
+     * janggal (terlalu jauh di masa depan / terlalu lama tertunda).
+     * Absen offline yang terkirim belakangan masih lolos selama < 24 jam.
+     */
+    private function gpsSecurityError(array $data): ?string
+    {
+        $config = config('hris.attendance_security');
+        $accuracy = (float) $data['gps_accuracy'];
+
+        if ($accuracy > (float) $config['gps_max_accuracy_meters']) {
+            return 'Akurasi GPS terlalu rendah (±'.round($accuracy).' m). Dekati area terbuka lalu coba lagi.';
+        }
+
+        $capturedAt = Carbon::parse($data['captured_at']);
+        if ($capturedAt->gt(now()->addSeconds((int) $config['max_future_clock_skew_seconds']))) {
+            return 'Waktu GPS di perangkat Anda tidak cocok dengan waktu server. Periksa pengaturan tanggal/jam HP.';
+        }
+        if ($capturedAt->lt(now()->subSeconds((int) $config['max_captured_age_seconds']))) {
+            return 'Data GPS terlalu lama tertunda. Buka halaman absen saat online lalu coba lagi.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Titik absen pulang yang mustahil dicapai dari titik absen masuk
+     * dalam waktu sesingkat itu (loncatan koordinat/fake GPS) ditolak.
+     */
+    private function impossibleTravelError(Request $request, Attendance $attendance, float $lat, float $lng): ?string
+    {
+        if ($attendance->check_in_lat === null || $attendance->check_in_lng === null) {
+            return null;
+        }
+
+        $distanceMeters = $this->service->haversineMeters(
+            (float) $attendance->check_in_lat,
+            (float) $attendance->check_in_lng,
+            $lat,
+            $lng,
+        );
+        if ($distanceMeters === null) {
+            return null;
+        }
+
+        $checkInAt = Carbon::parse($attendance->attendance_date->toDateString().' '.$attendance->check_in);
+        $elapsedHours = $checkInAt->diffInMinutes(now()) / 60;
+        if ($elapsedHours <= 0) {
+            return null;
+        }
+
+        $speedKmh = ($distanceMeters / 1000) / $elapsedHours;
+        $maxSpeed = (float) config('hris.attendance_security.max_travel_speed_kmh', 250);
+
+        return $speedKmh > $maxSpeed
+            ? 'Lokasi absen pulang tidak masuk akal: berjarak '.round($distanceMeters).' m dari titik absen masuk dalam waktu sesingkat itu. Absen pulang ditolak — hubungi HR bila memang dinas luar/jarak jauh.'
+            : null;
     }
 
     /**
