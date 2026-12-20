@@ -91,9 +91,8 @@ PPh 21 November = 6% x 15.750.000 = 945.000
 ```
 
 Pada bulan Desember, slip karyawan yang sama direkonsiliasi setahun: pajak setahun
-Rp10.568.100 dikurangi yang sudah dipotong Januari-November. Hasilnya bergantung
-pada total potongan 11 bulan sebelumnya (di data demo Desember 2026: Rp237.425,
-karena November 2026 sempat terhitung dengan metode lama sebelum TER).
+Rp10.568.100 dikurangi yang sudah dipotong Januari-November (semuanya sudah memakai TER).
+Di data demo Desember 2026 hasilnya Rp173.100 untuk karyawan ini.
 
 Kontribusi perusahaan:
 
