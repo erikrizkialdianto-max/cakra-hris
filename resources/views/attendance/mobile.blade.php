@@ -6,6 +6,9 @@
     <meta name="theme-color" content="#0f172a">
     <title>Absensi Mobile — CakraHR</title>
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -17,8 +20,11 @@
             <div class="text-base font-bold leading-tight text-slate-900">Absensi Mobile</div>
             <div class="text-xs text-slate-500">{{ $employee->full_name }} &mdash; {{ $employee->branch?->name ?? 'Tanpa cabang' }}</div>
         </div>
-        <a href="{{ route('attendance.index') }}" class="btn-secondary btn-sm ml-auto">Web</a>
+        <button type="button" id="btn-install" class="btn-secondary btn-sm ml-auto hidden">Install aplikasi</button>
+        <a href="{{ route('attendance.index') }}" class="btn-secondary btn-sm">Web</a>
     </div>
+
+    <div id="offline-queue" class="mb-4 hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800"></div>
 
     @if(session('success'))
         <div class="alert-success mb-4">✓ <span>{{ session('success') }}</span></div>
@@ -164,6 +170,89 @@
         video.srcObject?.getTracks().forEach(t => t.stop());
         captureBtn.disabled = true;
     });
+</script>
+<script>
+    // --- PWA: service worker, prompt install, antrean absen offline ---
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('btn-install');
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        installBtn.classList.remove('hidden');
+    });
+    installBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        installBtn.classList.add('hidden');
+    });
+
+    const QUEUE_KEY = 'cakra-attendance-queue';
+    const queueBox = document.getElementById('offline-queue');
+
+    const readQueue = () => {
+        try { return JSON.parse(localStorage.getItem(QUEUE_KEY)) || []; }
+        catch (e) { return []; }
+    };
+    const writeQueue = (items) => localStorage.setItem(QUEUE_KEY, JSON.stringify(items));
+
+    const renderQueue = () => {
+        const items = readQueue();
+        if (items.length === 0) {
+            queueBox.classList.add('hidden');
+            return;
+        }
+        queueBox.textContent = '📴 Ada ' + items.length + ' absen antre (disimpan di HP). Akan dikirim otomatis begitu online.';
+        queueBox.classList.remove('hidden');
+    };
+
+    const flushQueue = async () => {
+        if (!navigator.onLine) return;
+        let items = readQueue();
+        if (items.length === 0) return;
+
+        for (const item of [...items]) {
+            try {
+                const body = new URLSearchParams(item.fields);
+                const response = await fetch(item.url, {
+                    method: 'POST',
+                    body,
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'text/html' },
+                });
+                if (!response.ok && response.status !== 302) throw new Error('HTTP ' + response.status);
+                items = items.filter((queued) => queued !== item);
+                writeQueue(items);
+            } catch (e) {
+                break; // tetap antre, coba lagi saat online berikutnya
+            }
+        }
+        renderQueue();
+        if (readQueue().length === 0) window.location.reload();
+    };
+
+    document.querySelectorAll('form[action*="/m/absen/clock-"]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (navigator.onLine) return;
+            event.preventDefault();
+            const fields = {};
+            new FormData(form).forEach((value, key) => { fields[key] = value; });
+            const queue = readQueue();
+            queue.push({ url: form.action, fields, queuedAt: new Date().toISOString() });
+            writeQueue(queue);
+            renderQueue();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    });
+
+    window.addEventListener('online', flushQueue);
+    renderQueue();
+    flushQueue();
 </script>
 </body>
 </html>
