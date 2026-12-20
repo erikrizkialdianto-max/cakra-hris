@@ -210,6 +210,67 @@ class MobileAttendanceController extends Controller
     }
 
     /**
+     * KPI diisi terpisah dari pencatatan kehadiran. Mesin fingerprint hanya
+     * membuktikan hadir (waktu + identitas); target dan realisasi KPI adalah
+     * input produktivitas yang diisi karyawan di halaman mobile — termasuk
+     * saat absen masuk/pulang dicatat mesin, bukan oleh karyawan di HP.
+     */
+    public function updateKpiTarget(Request $request): RedirectResponse
+    {
+        if ($guard = $this->guardMobileDevice($request)) {
+            return $guard;
+        }
+
+        $data = $request->validate(['kpi_target' => ['required', 'string', 'max:2000']]);
+
+        $attendance = $this->todayAttendance($request);
+        if (! $attendance || ! $attendance->check_in) {
+            return back()->withErrors(['attendance' => 'Isi target KPI setelah absen masuk tercatat.']);
+        }
+
+        $attendance->update(['kpi_target_in' => $data['kpi_target']]);
+        ActivityLogger::log('update', 'attendance', $attendance->id, 'Isi target KPI harian');
+
+        return back()->with('success', 'Target KPI hari ini disimpan.');
+    }
+
+    public function updateKpiResult(Request $request): RedirectResponse
+    {
+        if ($guard = $this->guardMobileDevice($request)) {
+            return $guard;
+        }
+
+        $data = $request->validate([
+            'kpi_result' => ['required', 'string', 'max:2000'],
+            'kpi_achievement_pct' => ['nullable', 'integer', 'between:0,100'],
+        ]);
+
+        $attendance = $this->todayAttendance($request);
+        if (! $attendance || ! $attendance->check_out) {
+            return back()->withErrors(['attendance' => 'Isi realisasi KPI setelah absen pulang tercatat.']);
+        }
+
+        $attendance->update([
+            'kpi_result_out' => $data['kpi_result'],
+            'kpi_achievement_pct' => (int) ($data['kpi_achievement_pct'] ?? 0),
+        ]);
+        ActivityLogger::log('update', 'attendance', $attendance->id, 'Isi realisasi KPI harian');
+
+        return back()->with('success', 'Realisasi KPI disimpan.');
+    }
+
+    private function todayAttendance(Request $request): ?Attendance
+    {
+        $employee = $request->user()->employee;
+        abort_unless($employee, 403, 'Akun Anda belum terhubung ke data karyawan.');
+
+        return Attendance::query()
+            ->where('employee_id', $employee->id)
+            ->whereDate('attendance_date', now()->toDateString())
+            ->first();
+    }
+
+    /**
      * Absensi mandiri hanya dari HP. Browser desktop ditolak di server,
      * bukan sekadar disembunyikan tampilannya. User-Agent bisa dipalsukan
      * tool teknis, jadi ini penghalang praktis — bukan jaminan absolut.

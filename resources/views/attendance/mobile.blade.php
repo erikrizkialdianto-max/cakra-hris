@@ -59,6 +59,37 @@
         </div>
     </div>
 
+    @if($attendance?->check_in && ! $attendance->check_out && ! $attendance->kpi_target_in)
+        <form method="POST" action="{{ route('mobile.kpi-target') }}" class="card mb-4">
+            @csrf
+            <div class="card-body space-y-3">
+                <div>
+                    <label class="label">Target kerja hari ini (KPI)</label>
+                    <textarea name="kpi_target" rows="2" class="input" placeholder="Contoh: Selesaikan 12 rute distribusi area Malang" required></textarea>
+                    <p class="mt-1 text-[11px] text-slate-400">Kehadiran Anda sudah tercatat — lengkapi target KPI di sini, tidak perlu dari mesin absen.</p>
+                </div>
+                <button type="submit" class="btn-primary w-full">Simpan target KPI</button>
+            </div>
+        </form>
+    @endif
+
+    @if($attendance?->check_out && ! $attendance->kpi_result_out)
+        <form method="POST" action="{{ route('mobile.kpi-result') }}" class="card mb-4">
+            @csrf
+            <div class="card-body space-y-3">
+                <div>
+                    <label class="label">Realisasi capaian hari ini</label>
+                    <textarea name="kpi_result" rows="2" class="input" placeholder="Contoh: 11 dari 12 rute selesai, 1 outlet tutup" required></textarea>
+                </div>
+                <div>
+                    <label class="label">Persentase capaian (%)</label>
+                    <input type="number" name="kpi_achievement_pct" min="0" max="100" value="0" class="input">
+                </div>
+                <button type="submit" class="btn-secondary w-full">Simpan realisasi KPI</button>
+            </div>
+        </form>
+    @endif
+
     <div class="card mb-4">
         <div class="card-body space-y-3">
             <video id="cam" autoplay playsinline muted class="w-full rounded-xl bg-slate-900"></video>
