@@ -15,7 +15,7 @@ yang disederhanakan namun berjalan end-to-end.
 |---|---|
 | **Autentikasi & RBAC** | Login custom (tanpa Breeze), 4 role: `admin`, `hr`, `manager`, `employee`, rate-limit login, ganti kata sandi sendiri, reset kata sandi via email |
 | **Karyawan** | CRUD, pencarian & filter, profil, kontrak kerja, penempatan cabang/departemen/jabatan |
-| **Absensi** | Matriks kehadiran bulanan, shift (termasuk lintas hari), keterlambatan otomatis, **absen masuk/pulang mandiri**, input manual, export CSV, PWA mobile (installable, antrean absen offline, khusus HP + anti fake GPS) |
+| **Absensi** | Matriks kehadiran bulanan, shift (termasuk lintas hari), keterlambatan otomatis, **absen masuk/pulang mandiri**, input manual, export CSV, PWA mobile (installable, antrean absen offline, khusus HP + anti fake GPS multi-sampel) |
 | **Cuti & Izin** | Pengajuan, hitung hari kerja, approval berjenjang, potong saldo cuti, update absensi otomatis |
 | **Lembur** | Pengajuan, approval, perhitungan pengali 1,5× / 2× sesuai UU Ketenagakerjaan |
 | **Payroll** | Periode draft → diproses → ditutup (immutable), BPJS Kesehatan/JHT/JP/JKK/JKM, PPh 21 TER bulanan + rekonsiliasi Desember, slip gaji cetak |

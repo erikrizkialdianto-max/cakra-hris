@@ -78,6 +78,8 @@
         <input type="hidden" name="longitude" class="lng">
         <input type="hidden" name="gps_accuracy" class="gps-acc">
         <input type="hidden" name="captured_at" class="gps-time">
+        <input type="hidden" name="gps_samples" class="gps-samples">
+        <input type="hidden" name="device_timezone" class="device-tz">
         <input type="hidden" name="photo" class="photo">
         <div class="card-body space-y-3">
             <div>
@@ -98,6 +100,8 @@
         <input type="hidden" name="longitude" class="lng">
         <input type="hidden" name="gps_accuracy" class="gps-acc">
         <input type="hidden" name="captured_at" class="gps-time">
+        <input type="hidden" name="gps_samples" class="gps-samples">
+        <input type="hidden" name="device_timezone" class="device-tz">
         <input type="hidden" name="photo" class="photo">
         <div class="card-body space-y-3">
             <div>
@@ -126,6 +130,11 @@
     }
 
     // --- GPS ---
+    const gpsSamples = [];
+    try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        document.querySelectorAll('.device-tz').forEach(el => el.value = tz);
+    } catch (e) { /* timezone tidak wajib */ }
     if ('geolocation' in navigator) {
         navigator.geolocation.watchPosition(pos => {
             const { latitude, longitude } = pos.coords;
@@ -133,6 +142,14 @@
             document.querySelectorAll('.lng').forEach(el => el.value = longitude.toFixed(7));
             document.querySelectorAll('.gps-acc').forEach(el => el.value = Math.round(pos.coords.accuracy ?? 0));
             document.querySelectorAll('.gps-time').forEach(el => el.value = new Date().toISOString());
+            gpsSamples.push({
+                lat: latitude,
+                lng: longitude,
+                acc: Math.round(pos.coords.accuracy ?? 0),
+                t: new Date().toISOString(),
+            });
+            if (gpsSamples.length > 8) gpsSamples.splice(0, gpsSamples.length - 8);
+            document.querySelectorAll('.gps-samples').forEach(el => el.value = JSON.stringify(gpsSamples));
             document.getElementById('gps-info').textContent = `GPS: ${latitude.toFixed(5)}, ${longitude.toFixed(5)} (±${Math.round(pos.coords.accuracy)} m)`;
             const info = document.getElementById('distance-info');
             if (branchLat !== null && branchLng !== null) {
@@ -244,6 +261,16 @@
 
     document.querySelectorAll('form[action*="/m/absen/clock-"]').forEach((form) => {
         form.addEventListener('submit', (event) => {
+            const first = gpsSamples[0];
+            const last = gpsSamples[gpsSamples.length - 1];
+            const spanSeconds = (first && last) ? (Date.parse(last.t) - Date.parse(first.t)) / 1000 : 0;
+            if (gpsSamples.length < 3 || spanSeconds < 5) {
+                event.preventDefault();
+                const info = document.getElementById('gps-info');
+                if (info) info.textContent = 'GPS belum stabil. Tunggu beberapa detik hingga posisi terbaca, lalu coba lagi.';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
             if (navigator.onLine) return;
             event.preventDefault();
             const fields = {};

@@ -50,6 +50,8 @@ class MobileAttendanceController extends Controller
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'gps_accuracy' => ['required', 'numeric', 'min:0', 'max:1000'],
             'captured_at' => ['required', 'date'],
+            'gps_samples' => ['required', 'string'],
+            'device_timezone' => ['nullable', 'string', 'max:64'],
             'photo' => ['nullable', 'string'],
             'kpi_target' => ['nullable', 'string', 'max:2000'],
             'note' => ['nullable', 'string', 'max:255'],
@@ -57,6 +59,11 @@ class MobileAttendanceController extends Controller
 
         if ($gpsError = $this->gpsSecurityError($data)) {
             return back()->withInput()->withErrors(['attendance' => $gpsError]);
+        }
+
+        [$sampleError, $gpsFlags] = $this->validateGpsSamples($data);
+        if ($sampleError) {
+            return back()->withInput()->withErrors(['attendance' => $sampleError]);
         }
 
         $employee = $request->user()->employee;
@@ -103,6 +110,7 @@ class MobileAttendanceController extends Controller
         $attendance->check_in_lng = $data['longitude'];
         $attendance->check_in_gps_accuracy = $data['gps_accuracy'];
         $attendance->check_in_captured_at = $data['captured_at'];
+        $attendance->check_in_gps_flags = $gpsFlags ?: null;
         $attendance->check_in_photo = $this->storePhoto($data['photo'] ?? null, 'in', $employee->id);
         $attendance->kpi_target_in = $data['kpi_target'] ?? null;
         if ($locationType === 'luar_kota') {
@@ -146,6 +154,8 @@ class MobileAttendanceController extends Controller
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'gps_accuracy' => ['required', 'numeric', 'min:0', 'max:1000'],
             'captured_at' => ['required', 'date'],
+            'gps_samples' => ['required', 'string'],
+            'device_timezone' => ['nullable', 'string', 'max:64'],
             'photo' => ['nullable', 'string'],
             'kpi_result' => ['nullable', 'string', 'max:2000'],
             'kpi_achievement_pct' => ['nullable', 'integer', 'between:0,100'],
@@ -153,6 +163,11 @@ class MobileAttendanceController extends Controller
 
         if ($gpsError = $this->gpsSecurityError($data)) {
             return back()->withInput()->withErrors(['attendance' => $gpsError]);
+        }
+
+        [$sampleError, $gpsFlags] = $this->validateGpsSamples($data);
+        if ($sampleError) {
+            return back()->withInput()->withErrors(['attendance' => $sampleError]);
         }
 
         $employee = $request->user()->employee;
@@ -182,6 +197,7 @@ class MobileAttendanceController extends Controller
         $attendance->check_out_lng = $data['longitude'];
         $attendance->check_out_gps_accuracy = $data['gps_accuracy'];
         $attendance->check_out_captured_at = $data['captured_at'];
+        $attendance->check_out_gps_flags = $gpsFlags ?: null;
         $attendance->check_out_photo = $this->storePhoto($data['photo'] ?? null, 'out', $employee->id);
         $attendance->kpi_result_out = $data['kpi_result'] ?? null;
         $attendance->kpi_achievement_pct = (int) ($data['kpi_achievement_pct'] ?? 0);
@@ -244,6 +260,101 @@ class MobileAttendanceController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * Validasi rangkaian sampel GPS (beberapa titik selama beberapa detik):
+     * - minimal 3 sampel dengan rentang waktu >= 5 detik;
+     * - tidak ada loncatan antar-sampel yang mustahil (> 250 km/jam);
+     * - sampel terakhir harus dekat dengan koordinat yang dikirim.
+     * Mengembalikan [pesan-error|null, daftar flag risiko untuk review HR].
+     * Flag tidak memblokir absen, tapi tersimpan agar HR bisa menindaklanjuti.
+     *
+     * @return array{0: ?string, 1: array<int, string>}
+     */
+    private function validateGpsSamples(array $data): array
+    {
+        $samples = json_decode((string) ($data['gps_samples'] ?? ''), true);
+
+        if (! is_array($samples) || count($samples) < 3) {
+            return ['Sampel GPS belum cukup. Tunggu GPS stabil beberapa detik lalu coba lagi.', []];
+        }
+
+        $parsed = [];
+        foreach ($samples as $sample) {
+            if (! isset($sample['lat'], $sample['lng'], $sample['acc'], $sample['t'])) {
+                return ['Format sampel GPS tidak valid. Muat ulang halaman lalu coba lagi.', []];
+            }
+            try {
+                $parsed[] = [
+                    'lat' => (float) $sample['lat'],
+                    'lng' => (float) $sample['lng'],
+                    'acc' => (float) $sample['acc'],
+                    't' => Carbon::parse($sample['t']),
+                ];
+            } catch (\Throwable) {
+                return ['Format waktu sampel GPS tidak valid. Muat ulang halaman lalu coba lagi.', []];
+            }
+        }
+
+        usort($parsed, fn ($a, $b) => $a['t']->lt($b['t']) ? -1 : 1);
+        $config = config('hris.attendance_security');
+        $spanSeconds = $parsed[0]['t']->diffInSeconds($parsed[count($parsed) - 1]['t']);
+
+        if ($spanSeconds < 5) {
+            return ['Sampel GPS terlalu singkat. Tunggu GPS stabil beberapa detik lalu coba lagi.', []];
+        }
+
+        $maxSpeed = (float) $config['max_travel_speed_kmh'];
+        foreach ($parsed as $index => $sample) {
+            if ($sample['acc'] > (float) $config['gps_max_accuracy_meters']) {
+                return ['Akurasi GPS terlalu rendah (±'.round($sample['acc']).' m). Dekati area terbuka lalu coba lagi.', []];
+            }
+            if ($index === 0) {
+                continue;
+            }
+            $previous = $parsed[$index - 1];
+            $distance = $this->service->haversineMeters($previous['lat'], $previous['lng'], $sample['lat'], $sample['lng']) ?? 0;
+            $dtHours = $previous['t']->diffInSeconds($sample['t']) / 3600;
+            if ($dtHours <= 0 && $distance > 50) {
+                return ['Sampel GPS berpindah mustahil dalam waktu sesingkat itu. Absen ditolak — hubungi HR bila GPS bermasalah.', []];
+            }
+            if ($dtHours > 0 && ($distance / 1000) / $dtHours > $maxSpeed) {
+                return ['Sampel GPS berpindah mustahil dalam waktu sesingkat itu. Absen ditolak — hubungi HR bila GPS bermasalah.', []];
+            }
+        }
+
+        $last = $parsed[count($parsed) - 1];
+        $lastDistance = $this->service->haversineMeters($last['lat'], $last['lng'], (float) $data['latitude'], (float) $data['longitude']) ?? PHP_INT_MAX;
+        if ($lastDistance > 1000) {
+            return ['Titik GPS terakhir tidak cocok dengan titik absen. Muat ulang halaman lalu coba lagi.', []];
+        }
+
+        $flags = [];
+        $distinctPoints = [];
+        foreach ($parsed as $sample) {
+            $distinctPoints[$sample['lat'].','.$sample['lng']] = true;
+        }
+        if (count($distinctPoints) === 1) {
+            $flags[] = 'static_coordinates';
+        }
+
+        $deviceTimezone = $data['device_timezone'] ?? null;
+        if ($deviceTimezone && $deviceTimezone !== $this->expectedTimezone((float) $data['longitude'])) {
+            $flags[] = 'tz_mismatch';
+        }
+
+        return [null, $flags];
+    }
+
+    /** Zona waktu perkiraan dari bujur (tiga zona Indonesia) untuk cek kewajaran. */
+    private function expectedTimezone(float $longitude): string
+    {
+        return match (true) {
+            $longitude < 119 => 'Asia/Jakarta',
+            $longitude <= 131 => 'Asia/Makassar',
+            default => 'Asia/Jayapura',
+        };
     }
 
     /**
