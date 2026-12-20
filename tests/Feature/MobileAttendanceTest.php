@@ -35,7 +35,7 @@ class MobileAttendanceTest extends TestCase
         $employee = $this->buildEmployee(['branch_id' => $branch->id]);
         $user = $this->buildUser('employee', $employee);
 
-        $this->actingAs($user)->post('/m/absen/clock-in', [
+        $this->postMobileAs($user, '/m/absen/clock-in', [
             'latitude' => -7.9096000,
             'longitude' => 112.6646000,
             'photo' => self::TINY_PNG,
@@ -59,7 +59,7 @@ class MobileAttendanceTest extends TestCase
         $employee = $this->buildEmployee(['branch_id' => $branch->id]);
         $user = $this->buildUser('employee', $employee);
 
-        $this->actingAs($user)->post('/m/absen/clock-in', [
+        $this->postMobileAs($user, '/m/absen/clock-in', [
             'latitude' => -7.3360000,
             'longitude' => 112.7350000,
         ])->assertSessionHasErrors('attendance');
@@ -76,7 +76,7 @@ class MobileAttendanceTest extends TestCase
         $employee = $this->buildEmployee(['branch_id' => $branch->id]);
         $user = $this->buildUser('employee', $employee);
 
-        $this->actingAs($user)->post('/m/absen/clock-in', [
+        $this->postMobileAs($user, '/m/absen/clock-in', [
             'latitude' => -7.3360000,
             'longitude' => 112.7350000,
             'note' => 'Kunjungan outlet Surabaya',
@@ -95,7 +95,7 @@ class MobileAttendanceTest extends TestCase
         $this->assertNotNull($attendance->approved_at);
 
         Carbon::setTestNow('2026-06-01 17:10:00');
-        $this->actingAs($user)->post('/m/absen/clock-out', [
+        $this->postMobileAs($user, '/m/absen/clock-out', [
             'latitude' => -7.3361000,
             'longitude' => 112.7351000,
             'kpi_result' => '7 dari 8 outlet terkunjungi',
@@ -183,6 +183,81 @@ class MobileAttendanceTest extends TestCase
         ])->assertForbidden();
 
         $this->assertSame(87.5, (float) $attendance->fresh()->kpi_supervisor_score);
+
+        Carbon::setTestNow();
+    }
+
+    /** POST absen seperti dari HP: User-Agent mobile + akurasi & waktu tangkap GPS valid. */
+    private function postMobileAs($user, string $url, array $data)
+    {
+        return $this->actingAs($user)
+            ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Mobile Safari/537.36'])
+            ->post($url, array_merge([
+                'gps_accuracy' => 25,
+                'captured_at' => now()->toIso8601String(),
+            ], $data));
+    }
+
+    public function test_absen_dari_browser_desktop_ditolak(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+        $branch = $this->branchWithCoords();
+        $employee = $this->buildEmployee(['branch_id' => $branch->id]);
+        $user = $this->buildUser('employee', $employee);
+
+        $this->actingAs($user)
+            ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36'])
+            ->post('/m/absen/clock-in', [
+                'latitude' => -7.9096000,
+                'longitude' => 112.6646000,
+                'gps_accuracy' => 10,
+                'captured_at' => now()->toIso8601String(),
+            ])
+            ->assertSessionHasErrors('attendance');
+
+        $this->assertSame(0, Attendance::where('employee_id', $employee->id)->count());
+
+        Carbon::setTestNow();
+    }
+
+    public function test_gps_akurasi_rendah_ditolak(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+        $branch = $this->branchWithCoords();
+        $employee = $this->buildEmployee(['branch_id' => $branch->id]);
+        $user = $this->buildUser('employee', $employee);
+
+        $this->postMobileAs($user, '/m/absen/clock-in', [
+            'latitude' => -7.9096000,
+            'longitude' => 112.6646000,
+            'gps_accuracy' => 800,
+        ])->assertSessionHasErrors('attendance');
+
+        $this->assertSame(0, Attendance::where('employee_id', $employee->id)->count());
+
+        Carbon::setTestNow();
+    }
+
+    public function test_absen_pulang_loncatan_lokasi_mustahil_ditolak(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+        $branch = $this->branchWithCoords();
+        $employee = $this->buildEmployee(['branch_id' => $branch->id]);
+        $user = $this->buildUser('employee', $employee);
+
+        $this->postMobileAs($user, '/m/absen/clock-in', [
+            'latitude' => -7.9096000,
+            'longitude' => 112.6646000,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        // Satu menit kemudian tiba-tiba di Surabaya (puluhan km): mustahil, ditolak.
+        Carbon::setTestNow('2026-06-01 08:01:00');
+        $this->postMobileAs($user, '/m/absen/clock-out', [
+            'latitude' => -7.3360000,
+            'longitude' => 112.7350000,
+        ])->assertSessionHasErrors('attendance');
+
+        $this->assertNull(Attendance::where('employee_id', $employee->id)->firstOrFail()->check_out);
 
         Carbon::setTestNow();
     }
