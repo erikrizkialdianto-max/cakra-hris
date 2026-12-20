@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Services\ActivityLogger;
+use App\Services\EmailNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -15,6 +16,8 @@ use Illuminate\View\View;
 
 class LeaveController extends Controller
 {
+    public function __construct(private readonly EmailNotifier $notifier) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -106,6 +109,19 @@ class LeaveController extends Controller
 
         ActivityLogger::log('create', 'leave', $leave->id, 'Pengajuan cuti '.$leave->days.' hari');
 
+        $this->notifier->notifyApprovers(
+            $employee->branch_id,
+            'Pengajuan cuti baru — '.$employee->full_name,
+            'Pengajuan cuti baru menunggu persetujuan',
+            [
+                'Nama karyawan: '.$employee->full_name,
+                'Jenis cuti: '.($type?->name ?? '-'),
+                'Periode: '.$start->format('d/m/Y').' s.d. '.$end->format('d/m/Y').' ('.$leave->days.' hari kerja)',
+                'Alasan: '.$data['reason'],
+            ],
+            route('leave.index'),
+        );
+
         return back()->with('success', 'Pengajuan cuti dikirim dan menunggu persetujuan.');
     }
 
@@ -142,6 +158,17 @@ class LeaveController extends Controller
 
         ActivityLogger::log('approve', 'leave', $leave->id, 'Setujui cuti '.$leave->employee?->full_name);
 
+        $this->notifier->notifyUser(
+            $leave->employee?->user,
+            'Cuti Anda disetujui',
+            'Pengajuan cuti Anda disetujui',
+            [
+                'Periode cuti: '.$leave->start_date->format('d/m/Y').' s.d. '.$leave->end_date->format('d/m/Y').' ('.$leave->days.' hari kerja).',
+                'Absensi pada tanggal tersebut sudah ditandai cuti dan saldo cuti Anda diperbarui.',
+            ],
+            route('leave.index'),
+        );
+
         return back()->with('success', 'Cuti disetujui dan absensi diperbarui.');
     }
 
@@ -155,6 +182,17 @@ class LeaveController extends Controller
 
         $leave->update(['status' => 'rejected', 'approved_by' => $request->user()->employee_id, 'approved_at' => now()]);
         ActivityLogger::log('reject', 'leave', $leave->id, 'Tolak cuti '.$leave->employee?->full_name);
+
+        $this->notifier->notifyUser(
+            $leave->employee?->user,
+            'Cuti Anda ditolak',
+            'Pengajuan cuti Anda ditolak',
+            [
+                'Periode yang diajukan: '.$leave->start_date->format('d/m/Y').' s.d. '.$leave->end_date->format('d/m/Y').'.',
+                'Silakan hubungi atasan atau HR bila ingin mendiskusikan pengajuan ini.',
+            ],
+            route('leave.index'),
+        );
 
         return back()->with('success', 'Pengajuan cuti ditolak.');
     }

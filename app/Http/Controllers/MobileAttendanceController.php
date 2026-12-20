@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Attendance;
 use App\Services\ActivityLogger;
 use App\Services\AttendanceService;
+use App\Services\EmailNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -13,7 +14,10 @@ use Illuminate\View\View;
 
 class MobileAttendanceController extends Controller
 {
-    public function __construct(private readonly AttendanceService $service) {}
+    public function __construct(
+        private readonly AttendanceService $service,
+        private readonly EmailNotifier $notifier,
+    ) {}
 
     public function show(Request $request): View|RedirectResponse
     {
@@ -95,6 +99,21 @@ class MobileAttendanceController extends Controller
         $attendance->save();
 
         ActivityLogger::log('create', 'attendance', $attendance->id, "Absen mobile masuk {$employee->full_name} ({$locationType}, {$approvalStatus}) pukul {$attendance->check_in}");
+
+        if ($locationType === 'luar_kota') {
+            $this->notifier->notifyApprovers(
+                $employee->branch_id,
+                'Absen dinas luar baru — '.$employee->full_name,
+                'Absen dinas luar baru menunggu approval',
+                [
+                    'Nama karyawan: '.$employee->full_name,
+                    'Tanggal: '.$attendance->attendance_date->format('d/m/Y').' pukul '.$attendance->check_in.'.',
+                    'Tujuan dinas: '.($attendance->note ?: '-'),
+                    'Koordinat: '.$attendance->check_in_lat.', '.$attendance->check_in_lng.'.',
+                ],
+                route('attendance.index'),
+            );
+        }
 
         $message = $locationType === 'luar_kota'
             ? 'Absen dinas luar tercatat pukul '.$attendance->check_in.' — menunggu approval atasan.'

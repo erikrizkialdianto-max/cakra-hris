@@ -9,6 +9,7 @@ use App\Models\Employee;
 use App\Models\Shift;
 use App\Services\ActivityLogger;
 use App\Services\AttendanceService;
+use App\Services\EmailNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -17,7 +18,10 @@ use Illuminate\View\View;
 
 class AttendanceController extends Controller
 {
-    public function __construct(private readonly AttendanceService $service) {}
+    public function __construct(
+        private readonly AttendanceService $service,
+        private readonly EmailNotifier $notifier,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -174,6 +178,17 @@ class AttendanceController extends Controller
 
         ActivityLogger::log('approve', 'attendance', $attendance->id, "Absensi dinas luar {$attendance->employee->full_name} disetujui");
 
+        $this->notifier->notifyUser(
+            $attendance->employee?->user,
+            'Absen dinas luar Anda disetujui',
+            'Absen dinas luar Anda disetujui',
+            [
+                'Tanggal: '.$attendance->attendance_date->format('d/m/Y').' pukul '.$attendance->check_in.'.',
+                'Tujuan: '.($attendance->note ?: '-'),
+            ],
+            route('attendance.index'),
+        );
+
         return back()->with('success', 'Absensi dinas luar disetujui.');
     }
 
@@ -185,6 +200,17 @@ class AttendanceController extends Controller
         $attendance->save();
 
         ActivityLogger::log('approve', 'attendance', $attendance->id, "Absensi dinas luar {$attendance->employee->full_name} ditolak");
+
+        $this->notifier->notifyUser(
+            $attendance->employee?->user,
+            'Absen dinas luar Anda ditolak',
+            'Absen dinas luar Anda ditolak',
+            [
+                'Tanggal: '.$attendance->attendance_date->format('d/m/Y').' pukul '.$attendance->check_in.'.',
+                'Silakan hubungi atasan atau HR bila ingin mendiskusikan absen ini.',
+            ],
+            route('attendance.index'),
+        );
 
         return back()->with('success', 'Absensi dinas luar ditolak.');
     }
