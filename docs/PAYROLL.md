@@ -40,16 +40,22 @@ JKK mengikuti `risk_ratio` karyawan (0,24% untuk kantor; 0,54% untuk driver).
 
 ## 3. PPh 21
 
-Metode: **disetahunkan sederhana**.
+Metode mengikuti PP 58/2023 jo. PMK 168/2023 (tabel di `config/ter.php`, dimuat dari
+Lampiran A/B/C PP 58/2023):
 
 ```
-bruto setahun   = bruto bulanan × 12
-biaya jabatan   = min(5% × bruto setahun, Rp 6.000.000)
-iuran pensiun   = (JHT + JP karyawan) × 12
-PTKP            = sesuai status (TK/0 … K/3)
+Januari-November : PPh 21 = tarif TER (sesuai kategori PTKP) x bruto sebulan
+Desember         : pajak setahun (tarif progresif Pasal 17 atas PKP setahun)
+                   dikurangi PPh 21 yang sudah dipotong Januari-November
+```
+
+Kategori TER: **A** = TK/0, TK/1, K/0; **B** = TK/2, TK/3, K/1, K/2; **C** = K/3.
+Setahun penuh (untuk Desember):
+
+```
+biaya jabatan   = min(5% x bruto setahun, Rp 6.000.000)
+iuran pensiun   = JHT + JP karyawan setahun
 PKP             = bruto − biaya jabatan − iuran − PTKP   (dibulatkan ke bawah ribuan)
-pajak setahun   = tarif progresif × PKP
-PPh 21 bulanan  = pajak setahun ÷ 12
 ```
 
 Tarif progresif (UU HPP):
@@ -74,21 +80,20 @@ Karyawan: **Aditya Nugroho**, IT Manager, status **K/2**.
 | BPJS Kesehatan karyawan (1% × cap 12 jt) | 120.000 |
 | JHT karyawan (2%) | 315.000 |
 | JP karyawan (1% × cap 10.547.400) | 105.474 |
-| PPh 21 | 880.675 |
-| **Netto** | **14.328.851** |
+| PPh 21 (TER kategori B untuk bruto 15,75 jt = 6%) | 945.000 |
+| **Netto** | **14.264.526** |
 
-Perhitungan PPh 21:
+Perhitungan PPh 21 November memakai TER, bukan tarif progresif langsung:
 
 ```
-bruto setahun     = 15.750.000 × 12          = 189.000.000
-biaya jabatan     = min(5% × 189 jt, 6 jt)   =   6.000.000
-iuran JHT + JP    = (315.000 + 105.474) × 12 =   5.045.688
-PTKP K/2                                     =  67.500.000
-PKP               = 110.454.312 → 110.454.000
-pajak             = 5% × 60.000.000          =   3.000.000
-                  + 15% × 50.454.000         =   7.568.100
-                  = 10.568.100 / 12          =     880.675
+status K/2 -> kategori B, bruto 15.750.000 masuk bracket 14,95 jt - 16,4 jt (6%)
+PPh 21 November = 6% x 15.750.000 = 945.000
 ```
+
+Pada bulan Desember, slip karyawan yang sama direkonsiliasi setahun: pajak setahun
+Rp10.568.100 dikurangi yang sudah dipotong Januari-November. Hasilnya bergantung
+pada total potongan 11 bulan sebelumnya (di data demo Desember 2026: Rp237.425,
+karena November 2026 sempat terhitung dengan metode lama sebelum TER).
 
 Kontribusi perusahaan:
 
@@ -103,7 +108,7 @@ Total beban perusahaan    = 17.108.748
 
 ## 5. Batasan
 
-- Belum memakai skema **TER bulanan** (PMK 168/2023) dan penyesuaian pajak Desember.
+- Periode yang sudah **closed** tidak dihitung ulang (termasuk PPh 21-nya) — kunci permanen memang disengaja.
 - Premi yang dibayar perusahaan belum diperlakukan sebagai penghasilan bruto karyawan.
 - Belum ada THR, bonus, atau tunjangan tidak tetap.
 - Pembulatan mengikuti `round()` PHP untuk rupiah dan pembulatan ke bawah ribuan untuk PKP.

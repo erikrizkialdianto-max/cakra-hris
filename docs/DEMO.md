@@ -69,19 +69,20 @@ Buka menu **Akun**.
 
 ### 6. Payroll (2 menit) — bagian utama
 
-Login kembali sebagai `admin@cakrahr.test` / `password`, lalu buka **Payroll** → periode **November 2026**.
+Login kembali sebagai `admin@cakrahr.test` / `password`, lalu buka **Payroll** → periode **Desember 2026**.
 
-> "Alurnya draft → diproses → ditutup. Saat diproses, sistem menghitung ulang seluruh
-> karyawan aktif: BPJS dengan cap, PPh 21 progresif, dan lembur. Kalau diproses ulang,
-> data lama dihapus dulu supaya tidak dobel. Setelah ditutup, periode dikunci permanen."
+> "Alurnya draft → diproses → ditutup. Januari-November memakai tarif efektif rata-rata (TER) per PP 58/2023;
+> Desember direkonsiliasi setahun dengan tarif progresif, dikurangi yang sudah dipotong 11 bulan sebelumnya.
+> BPJS memakai cap, lembur hanya yang disetujui. Kalau diproses ulang, data lama dihapus dulu supaya tidak dobel.
+> Setelah ditutup, periode dikunci permanen."
 
 Tunjukkan kolom lembur yang terisi dan total beban perusahaan.
 
 Klik **Lihat** pada satu slip.
 
 > "Slip gaji memuat rincian pendapatan, potongan karyawan, dan kontribusi perusahaan.
-> PPh 21 dihitung disetahunkan: bruto × 12, dikurangi biaya jabatan dan iuran, lalu
-> PTKP, baru tarif progresif dibagi 12. Bisa langsung dicetak ke PDF."
+> Slip Desember menunjukkan penyesuaian PPh 21 setahun, sedangkan slip bulan biasa cukup
+> TER x bruto. Bisa langsung dicetak ke PDF."
 
 ### 7. Laporan (45 detik)
 
@@ -112,10 +113,10 @@ Logout, login sebagai `manager@cakrahr.test`.
 
 Jawab jujur:
 
-> "PPh 21 masih metode disetahunkan sederhana, belum TER bulanan dan penyesuaian Desember.
-> Absensi masih manual, belum integrasi fingerprint. Multi-company ada di skema tapi
+> "PPh 21 sudah memakai TER bulanan + rekonsiliasi Desember, tapi premi perusahaan belum gross-up dan
+> belum ada THR/bonus tidak tetap. Absensi masih manual, belum integrasi fingerprint. Multi-company ada di skema tapi
 > belum ada switcher di UI. Reset kata sandi dan email notifikasi approval sudah jalan,
-> tapi masih mode log — tinggal SMTP sungguhan. Untuk produksi tiga hal pertama itu yang saya kerjakan."
+> tapi masih mode log — tinggal SMTP sungguhan."
 
 ## Kalau diminta live coding
 
