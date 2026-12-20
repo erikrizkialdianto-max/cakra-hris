@@ -190,11 +190,22 @@ class MobileAttendanceTest extends TestCase
     /** POST absen seperti dari HP: User-Agent mobile + akurasi & waktu tangkap GPS valid. */
     private function postMobileAs($user, string $url, array $data)
     {
+        if (! isset($data['gps_samples'])) {
+            $lat = (float) ($data['latitude'] ?? 0);
+            $lng = (float) ($data['longitude'] ?? 0);
+            $data['gps_samples'] = json_encode([
+                ['lat' => $lat - 0.00005, 'lng' => $lng - 0.00004, 'acc' => 25, 't' => now()->copy()->subSeconds(6)->toIso8601String()],
+                ['lat' => $lat + 0.00003, 'lng' => $lng + 0.00002, 'acc' => 20, 't' => now()->copy()->subSeconds(3)->toIso8601String()],
+                ['lat' => $lat, 'lng' => $lng, 'acc' => 22, 't' => now()->toIso8601String()],
+            ]);
+        }
+
         return $this->actingAs($user)
             ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Mobile Safari/537.36'])
             ->post($url, array_merge([
                 'gps_accuracy' => 25,
                 'captured_at' => now()->toIso8601String(),
+                'device_timezone' => 'Asia/Jakarta',
             ], $data));
     }
 
@@ -258,6 +269,75 @@ class MobileAttendanceTest extends TestCase
         ])->assertSessionHasErrors('attendance');
 
         $this->assertNull(Attendance::where('employee_id', $employee->id)->firstOrFail()->check_out);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_sampel_gps_kurang_dari_3_ditolak(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+        $branch = $this->branchWithCoords();
+        $employee = $this->buildEmployee(['branch_id' => $branch->id]);
+        $user = $this->buildUser('employee', $employee);
+
+        $this->postMobileAs($user, '/m/absen/clock-in', [
+            'latitude' => -7.9096000,
+            'longitude' => 112.6646000,
+            'gps_samples' => json_encode([
+                ['lat' => -7.9096, 'lng' => 112.6646, 'acc' => 20, 't' => now()->toIso8601String()],
+            ]),
+        ])->assertSessionHasErrors('attendance');
+
+        $this->assertSame(0, Attendance::where('employee_id', $employee->id)->count());
+
+        Carbon::setTestNow();
+    }
+
+    public function test_sampel_teleport_antar_titik_ditolak(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+        $branch = $this->branchWithCoords();
+        $employee = $this->buildEmployee(['branch_id' => $branch->id]);
+        $user = $this->buildUser('employee', $employee);
+
+        $this->postMobileAs($user, '/m/absen/clock-in', [
+            'latitude' => -7.3360000,
+            'longitude' => 112.7350000,
+            'note' => 'Kunjungan outlet Surabaya',
+            'gps_samples' => json_encode([
+                ['lat' => -7.9096, 'lng' => 112.6646, 'acc' => 20, 't' => now()->copy()->subSeconds(6)->toIso8601String()],
+                ['lat' => -7.3361, 'lng' => 112.7351, 'acc' => 20, 't' => now()->copy()->subSeconds(5)->toIso8601String()],
+                ['lat' => -7.3360, 'lng' => 112.7350, 'acc' => 20, 't' => now()->toIso8601String()],
+            ]),
+        ])->assertSessionHasErrors('attendance');
+
+        $this->assertSame(0, Attendance::where('employee_id', $employee->id)->count());
+
+        Carbon::setTestNow();
+    }
+
+    public function test_koordinat_statis_dan_timezone_mismatch_ditandai_flag(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+        $branch = $this->branchWithCoords();
+        $employee = $this->buildEmployee(['branch_id' => $branch->id]);
+        $user = $this->buildUser('employee', $employee);
+
+        $samples = [];
+        foreach ([6, 3, 0] as $offset) {
+            $samples[] = ['lat' => -7.9096, 'lng' => 112.6646, 'acc' => 0, 't' => now()->copy()->subSeconds($offset)->toIso8601String()];
+        }
+
+        $this->postMobileAs($user, '/m/absen/clock-in', [
+            'latitude' => -7.9096000,
+            'longitude' => 112.6646000,
+            'gps_samples' => json_encode($samples),
+            'device_timezone' => 'America/New_York',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $attendance = Attendance::where('employee_id', $employee->id)->firstOrFail();
+        $this->assertContains('static_coordinates', $attendance->check_in_gps_flags ?? []);
+        $this->assertContains('tz_mismatch', $attendance->check_in_gps_flags ?? []);
 
         Carbon::setTestNow();
     }

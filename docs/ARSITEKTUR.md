@@ -99,14 +99,22 @@ Absensi yang berasal dari cuti diset `leave` dan tidak dihitung terlambat.
 Absen masuk/pulang mandiri hanya diterima dari browser HP / PWA terpasang:
 `MobileAttendanceController` menolak User-Agent desktop di server (bukan
 sekadar menyembunyikan tombol). Pemeriksaan tambahan yang tersimpan di
-kolom `*_gps_accuracy` dan `*_captured_at`:
+kolom `*_gps_accuracy`, `*_captured_at`, dan `*_gps_flags`:
 
 - akurasi GPS > 250 m ditolak;
 - waktu tangkap GPS perangkat yang terlalu jauh di masa depan (> 5 menit
   dari waktu server) atau sudah terlalu lama (> 24 jam, mis. antrean
   offline basi) ditolak;
+- rangkaian sampel GPS wajib minimal 3 titik selama >= 5 detik; sampel
+  terakhir harus dekat dengan koordinat absen;
+- loncatan antar-sampel yang mustahil (> 250 km/jam) ditolak — pola khas
+  GPS palsu yang "teleport";
 - absen pulang yang jaraknya dari titik absen masuk mustahil dicapai
-  dalam waktu sesingkat itu (> 250 km/jam) ditolak.
+  dalam waktu sesingkat itu (> 250 km/jam) ditolak;
+- anomali yang tidak memblokir, tetapi ditandai untuk review HR:
+  koordinat identik persis di semua sampel (`static_coordinates`, ciri
+  fake GPS statis) dan timezone perangkat tidak cocok dengan bujur
+  koordinat (`tz_mismatch`).
 
 Batasan yang diterima secara sadar: User-Agent bisa dipalsukan tool
 teknis dan koordinat GPS dari browser web bisa dipalsukan aplikasi mock
