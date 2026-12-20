@@ -122,6 +122,23 @@ location — web API tidak menyediakan flag `isMocked` seperti aplikasi
 native. Deteksi mock location yang kuat memerlukan aplikasi Android/iOS
 native (mis. Play Integrity / `isFromMockProvider`).
 
+### 4c. API mesin absensi (fingerprint)
+
+Mesin fingerprint/face recognition di kantor mengirim event ke
+`POST /api/device-attendances` dengan header `X-Device-Token`. Setiap
+mesin adalah baris di `attendance_devices` dengan token yang hanya
+tersimpan sebagai hash SHA-256; token polos diterbitkan sekali
+(`AttendanceDevice::issueToken`) dan tidak pernah ditampilkan lagi.
+Payload berupa satu event `{employee_code, datetime, type?}` atau batch
+`{events: [...]}` maks. 100 event. `type` yang kosong berarti otomatis:
+belum ada absen masuk = masuk, sesudahnya = pulang.
+
+Event masuk ke tabel absensi yang sama (dihitung terlambat oleh
+`AttendanceService`, koordinat dari cabang perangkat). Event yang sama
+yang terkirim ulang karena retry mesin dibalas `duplicate` tanpa
+mencatat ganda. Token demo lokal diatur lewat `DEVICE_DEMO_TOKEN`
+di `.env` dan dibuat oleh `AttendanceDeviceSeeder`.
+
 ## 5. Audit log
 
 Setiap aksi penting memanggil `ActivityLogger::log(action, entity, id, detail)`.
