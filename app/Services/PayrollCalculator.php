@@ -51,7 +51,7 @@ class PayrollCalculator
         $tkEmployee = $jhtEmployee + $jpEmployee;
         $tkCompany = $jhtCompany + $jpCompany + $jkk + $jkm;
 
-        $pph21 = $this->monthlyPph21($employee, $gross, $tkEmployee, $config);
+        $pph21 = $this->pph21ForPeriod($employee, $period, $gross, $tkEmployee, $config);
 
         $net = $gross - $kesEmployee - $tkEmployee - $pph21;
 
@@ -77,15 +77,74 @@ class PayrollCalculator
     }
 
     /**
-     * PPh 21 disetahunkan dengan tarif progresif UU HPP.
-     * Bruto = penghasilan tetap bulanan x 12 + lembur disetahunkan.
-     * Pengurang = biaya jabatan (5%, maks 6 jt/tahun) + iuran JHT/JP karyawan.
+     * PPh 21 per periode (PP 58/2023 jo. PMK 168/2023):
+     * - Januari-November: tarif efektif rata-rata (TER) x bruto sebulan.
+     * - Desember: rekonsiliasi setahun memakai tarif progresif Pasal 17,
+     *   dikurangi pajak yang sudah dipotong Januari-November.
      */
-    public function monthlyPph21(Employee $employee, float $monthlyGross, float $monthlyTkEmployee, array $config): float
+    public function pph21ForPeriod(Employee $employee, PayrollPeriod $period, float $gross, float $tkEmployee, array $config): float
     {
-        $annualGross = $monthlyGross * 12;
+        if ((int) $period->month === 12) {
+            return $this->decemberPph21($employee, $period, $gross, $tkEmployee, $config);
+        }
+
+        return round($gross * $this->terRate($employee, $gross));
+    }
+
+    /** Kategori TER dari status PTKP: A (TK/0, TK/1, K/0), B (TK/2, TK/3, K/1, K/2), C (K/3). */
+    public function terCategory(Employee $employee): string
+    {
+        return match ($employee->tax_status) {
+            'TK/2', 'TK/3', 'K/1', 'K/2' => 'B',
+            'K/3' => 'C',
+            default => 'A',
+        };
+    }
+
+    public function terRate(Employee $employee, float $monthlyGross): float
+    {
+        foreach (config('ter.'.$this->terCategory($employee), []) as $bracket) {
+            if ($bracket['up_to'] === null || $monthlyGross <= $bracket['up_to']) {
+                return (float) $bracket['rate'];
+            }
+        }
+
+        return 0.34;
+    }
+
+    /**
+     * Rekonsiliasi Desember: pajak setahun (progresif) dikurangi yang sudah
+     * dipotong Januari-November dari data payroll aktual. Bila belum ada
+     * payroll bulan sebelumnya (mis. baru masuk Desember), gaji Desember
+     * disetahunkan x12 sebagai aproksimasi.
+     */
+    public function decemberPph21(Employee $employee, PayrollPeriod $period, float $currentGross, float $currentTkEmployee, array $config): float
+    {
+        $yearToDate = \App\Models\Payroll::query()
+            ->where('employee_id', $employee->id)
+            ->whereHas('period', fn ($query) => $query->where('year', $period->year)->where('month', '<', 12))
+            ->get(['gross', 'bpjs_tk_employee', 'pph21']);
+
+        if ($yearToDate->isEmpty()) {
+            return round($this->annualPph21($employee, $currentGross * 12, $currentTkEmployee * 12, $config) / 12);
+        }
+
+        $annualGross = $yearToDate->sum('gross') + $currentGross;
+        $annualTk = $yearToDate->sum('bpjs_tk_employee') + $currentTkEmployee;
+        $annualTax = $this->annualPph21($employee, $annualGross, $annualTk, $config);
+        $alreadyWithheld = (float) $yearToDate->sum('pph21');
+
+        // Kelebihan potong tidak dikembalikan pemberi kerja; karyawan mengklaimnya di SPT tahunan.
+        return max(0.0, round($annualTax - $alreadyWithheld));
+    }
+
+    /**
+     * PPh 21 setahun dengan tarif progresif UU HPP.
+     * Pengurang = biaya jabatan (5%, maks 6 jt/tahun) + iuran JHT/JP karyawan + PTKP.
+     */
+    public function annualPph21(Employee $employee, float $annualGross, float $annualTk, array $config): float
+    {
         $biayaJabatan = min($annualGross * $config['biaya_jabatan_rate'], $config['biaya_jabatan_max']);
-        $annualTk = $monthlyTkEmployee * 12;
         $ptkp = (float) ($config['ptkp'][$employee->tax_status] ?? $config['ptkp']['TK/0']);
 
         $pkp = max(0, $annualGross - $biayaJabatan - $annualTk - $ptkp);
@@ -105,7 +164,7 @@ class PayrollCalculator
             $previous = $limit;
         }
 
-        return round($tax / 12);
+        return round($tax);
     }
 
     /** Rincian komponen untuk slip gaji. */
