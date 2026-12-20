@@ -137,7 +137,9 @@ Event masuk ke tabel absensi yang sama (dihitung terlambat oleh
 `AttendanceService`, koordinat dari cabang perangkat). Event yang sama
 yang terkirim ulang karena retry mesin dibalas `duplicate` tanpa
 mencatat ganda. Token demo lokal diatur lewat `DEVICE_DEMO_TOKEN`
-di `.env` dan dibuat oleh `AttendanceDeviceSeeder`.
+di `.env` dan dibuat oleh `AttendanceDeviceSeeder`. Rancangan
+integrasi per merk mesin (push ADMS, pull SDK LAN, cloud vendor) ada di
+[`docs/FINGERPRINT.md`](FINGERPRINT.md).
 
 ## 5. Audit log
 
