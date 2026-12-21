@@ -54,6 +54,73 @@
 
     <div class="mt-6 card">
         <div class="card-header">
+            <div class="card-title">Penghasilan tidak tetap — THR &amp; bonus</div>
+        </div>
+        <div class="card-body">
+            @if($period->status !== 'closed')
+                <form method="POST" action="{{ route('payroll.additions.store', $period) }}" class="flex flex-wrap items-end gap-2">
+                    @csrf
+                    <div>
+                        <label class="label" for="addition-employee">Karyawan</label>
+                        <select id="addition-employee" name="employee_id" class="input w-56" required>
+                            <option value="">— pilih karyawan —</option>
+                            @foreach($employees as $employee)
+                                <option value="{{ $employee->id }}">{{ $employee->full_name }} ({{ $employee->code }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label" for="addition-code">Jenis</label>
+                        <select id="addition-code" name="code" class="input w-44" required>
+                            <option value="THR">THR Keagamaan</option>
+                            <option value="BONUS">Bonus</option>
+                            <option value="TUNJANGAN">Tunjangan tidak tetap</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label" for="addition-label">Keterangan</label>
+                        <input id="addition-label" name="label" class="input w-52" placeholder="THR Idul Fitri 2026">
+                    </div>
+                    <div>
+                        <label class="label" for="addition-amount">Nominal (Rp)</label>
+                        <input id="addition-amount" name="amount" type="number" min="1" step="1000" class="input w-44" required>
+                    </div>
+                    <button type="button" id="btn-thr-suggest" class="btn-secondary btn-sm">Hitung THR otomatis</button>
+                    <button class="btn-primary btn-sm">Tambah</button>
+                </form>
+                <p class="mt-2 text-[11px] text-slate-500">THR otomatis: masa kerja ≥12 bulan = 1 bulan upah; &lt;12 bulan proporsional. Tambahkan dulu, lalu klik <b>Proses payroll</b> agar masuk slip dan terhitung PPh 21.</p>
+            @endif
+
+            @if($additions->isNotEmpty())
+                <div class="table-wrap mt-3">
+                    <table class="table">
+                        <thead><tr><th>Karyawan</th><th>Jenis</th><th>Keterangan</th><th class="text-right">Nominal</th><th></th></tr></thead>
+                        <tbody>
+                        @foreach($additions as $addition)
+                            <tr>
+                                <td>{{ $addition->employee?->full_name }}</td>
+                                <td>{{ $addition->code }}</td>
+                                <td>{{ $addition->label }}</td>
+                                <td class="text-right">Rp {{ number_format($addition->amount, 0, ',', '.') }}</td>
+                                <td class="text-right">
+                                    @if($period->status !== 'closed')
+                                        <form method="POST" action="{{ route('payroll.additions.destroy', [$period, $addition]) }}" onsubmit="return confirm('Hapus penghasilan tambahan ini?')">
+                                            @csrf @method('DELETE')
+                                            <button class="btn-danger btn-sm">Hapus</button>
+                                        </form>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    </div>
+
+    <div class="mt-6 card">
+        <div class="card-header">
             <div class="card-title">Rincian payroll</div>
             <form method="GET" class="flex gap-2">
                 <input name="q" value="{{ request('q') }}" class="input w-44" placeholder="Cari karyawan">
@@ -102,4 +169,22 @@
             </table>
         </div>
     </div>
+
+    <script>
+        document.getElementById('btn-thr-suggest')?.addEventListener('click', async () => {
+            const employeeId = document.getElementById('addition-employee').value;
+            if (!employeeId) { alert('Pilih karyawan dulu.'); return; }
+            try {
+                const response = await fetch('/payroll/{{ $period->id }}/thr-suggestion/' + employeeId, { headers: { 'Accept': 'application/json' } });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'Gagal menghitung THR.');
+                document.getElementById('addition-amount').value = Math.round(data.amount);
+                document.getElementById('addition-code').value = 'THR';
+                const label = document.getElementById('addition-label');
+                if (!label.value) label.value = 'THR Keagamaan';
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+    </script>
 @endsection

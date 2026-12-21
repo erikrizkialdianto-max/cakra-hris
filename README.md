@@ -18,7 +18,7 @@ yang disederhanakan namun berjalan end-to-end.
 | **Absensi** | Matriks kehadiran bulanan, shift (termasuk lintas hari), keterlambatan otomatis, **absen masuk/pulang mandiri**, input manual, export CSV, PWA mobile (installable, antrean absen offline, khusus HP + anti fake GPS multi-sampel), API mesin fingerprint |
 | **Cuti & Izin** | Pengajuan, hitung hari kerja, approval berjenjang, potong saldo cuti, update absensi otomatis |
 | **Lembur** | Pengajuan, approval, perhitungan pengali 1,5× / 2× sesuai UU Ketenagakerjaan |
-| **Payroll** | Periode draft → diproses → ditutup (immutable), BPJS Kesehatan/JHT/JP/JKK/JKM, PPh 21 TER bulanan + rekonsiliasi Desember, slip gaji cetak |
+| **Payroll** | Periode draft → diproses → ditutup (immutable), BPJS Kesehatan/JHT/JP/JKK/JKM, PPh 21 TER bulanan + rekonsiliasi Desember, THR & bonus tidak tetap, slip gaji cetak |
 | **Laporan** | Headcount per departemen/cabang, rekap absensi, ringkasan biaya payroll, export CSV |
 | **Master Data** | Perusahaan, cabang, departemen, jabatan, shift, jenis cuti |
 | **Audit Log** | Jejak login, CRUD, approval, proses & tutup payroll |

@@ -8,7 +8,8 @@ mengikuti aturan yang berlaku umum per 2025/2026 dan **disederhanakan untuk demo
 ```
 upah dasar      = gaji pokok + tunjangan tetap
 upah lembur     = (upah dasar / 173) × jam upah lembur  [jika berhak]
-bruto           = upah dasar + upah lembur
+THR + bonus     = penghasilan tidak tetap periode ini (tabel payroll_additions)
+bruto           = upah dasar + upah lembur + THR + bonus
 potongan        = BPJS Kesehatan + JHT + JP + PPh 21
 netto           = bruto − potongan
 beban perusahaan= bruto + BPJS Kesehatan + JHT + JP + JKK + JKM (bagian perusahaan)
@@ -67,6 +68,18 @@ Tarif progresif (UU HPP):
 | 250 – 500 jt | 25% |
 | 500 jt – 5 M | 30% |
 | > 5 M | 35% |
+
+### THR dan penghasilan tidak tetap
+
+HR menambahkannya per karyawan per periode di halaman detail periode
+(tabel `payroll_additions`: THR, bonus, tunjangan tidak tetap), lalu
+memproses payroll. Nominal saran THR dihitung dari masa kerja:
+≥12 bulan = 1 bulan upah (pokok + tunjangan tetap); 1–11 bulan
+proporsional `masa/12 × upah sebulan`; <1 bulan = Rp0 (PP 36/2021).
+THR dan bonus termasuk bruto bulan dibayar sehingga terpotong TER pada
+bulan itu dan masuk rekonsiliasi Desember; dasar BPJS tidak berubah
+(tetap upah pokok + tunjangan tetap). Periode yang sudah `closed`
+tidak menerima tambahan.
 
 ## 4. Contoh lengkap (slip November 2026)
 

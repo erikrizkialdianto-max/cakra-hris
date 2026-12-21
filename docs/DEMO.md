@@ -115,8 +115,7 @@ Logout, login sebagai `manager@cakrahr.test`.
 
 Jawab jujur:
 
-> "PPh 21 sudah memakai TER bulanan + rekonsiliasi Desember, tapi premi perusahaan belum gross-up dan
-> belum ada THR/bonus tidak tetap. Absensi masih manual, belum integrasi fingerprint. Multi-company ada di skema tapi
+> "PPh 21 sudah memakai TER bulanan + rekonsiliasi Desember, THR dan bonus sudah bisa diinput per periode, tapi premi perusahaan belum gross-up. Absensi masih manual, belum integrasi fingerprint. Multi-company ada di skema tapi
 > belum ada switcher di UI. Reset kata sandi dan email notifikasi approval sudah jalan,
 > tapi masih mode log — tinggal SMTP sungguhan."
 
