@@ -41,11 +41,15 @@ yang disederhanakan namun berjalan end-to-end.
 |---|---|
 | ![Dashboard karyawan](docs/screenshots/15-employee-dashboard.png) | ![Keamanan akun](docs/screenshots/16-account-security.png) |
 
+| Absensi mobile (PWA + KPI) | |
+|---|---|
+| ![Absensi mobile](docs/screenshots/17-mobile-attendance.png) | |
+
 ## Stack
 
 - **Laravel 12** (PHP 8.2), Blade + Tailwind CSS 4 + Vite
 - **MySQL / MariaDB** (XAMPP)
-- **PHPUnit** — 34 test, 122 assertion
+- **PHPUnit** — 86 test, 339 assertion
 - Tanpa package tambahan untuk auth/role; middleware dan service ditulis sendiri
 
 ## Peran & hak akses
