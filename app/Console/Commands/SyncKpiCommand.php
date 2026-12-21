@@ -45,7 +45,11 @@ class SyncKpiCommand extends Command
 
             $response = $request->post($url, $batch);
             if ($response->successful()) {
-                $this->info("Batch {$batch['batch']} terkirim (".count($batch['data'])." karyawan) — HTTP {$response->status()}");
+                $written = $response->json('written');
+                $detail = $written !== null
+                    ? ' — ditulis '.($written ?? '?').', baru '.($response->json('added') ?? '?').', diperbarui '.($response->json('updated') ?? '?')
+                    : '';
+                $this->info("Batch {$batch['batch']} terkirim (".count($batch['data'])." karyawan) — HTTP {$response->status()}{$detail}");
             } else {
                 $failed++;
                 $this->error("Batch {$batch['batch']} GAGAL — HTTP {$response->status()}: ".substr($response->body(), 0, 200));
