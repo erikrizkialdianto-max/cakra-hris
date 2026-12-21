@@ -165,6 +165,7 @@ database/
 docs/
 ├── ARSITEKTUR.md
 ├── PAYROLL.md
+├── FINGERPRINT.md        # rancangan integrasi mesin absensi biometrik
 ├── DEMO.md               # skrip demo ±8 menit untuk interview
 ├── application/          # HTML sumber + PDF CV & surat lamaran
 ├── portfolio/            # HTML sumber + PDF portofolio siap cetak
@@ -178,17 +179,22 @@ scripts/
 
 ## Batasan (jujur)
 
-- PPh 21 memakai metode disetahunkan sederhana; belum memakai skema TER bulanan
-  (PMK 168/2023) dan penyesuaian Desember. Untuk produksi perlu diselaraskan dengan konsultan pajak.
-- Absensi diinput manual/CSV; belum terintegrasi mesin fingerprint atau mobile GPS.
-- Payroll memakai satu perusahaan aktif; multi-company sudah ada di skema tetapi belum ada
-  pemilih perusahaan di UI.
-- Belum ada notifikasi email/WhatsApp untuk approval.
+- Email notifikasi (reset kata sandi & approval) masih memakai `MAIL_MAILER=log`;
+  belum memakai SMTP sungguhan sehingga belum terkirim ke kotak masuk pengguna.
+- Integrasi fingerprint fisik: API penerima event perangkat sudah siap, tetapi
+  adapter per merk (push ADMS) baru sebatas rancangan di `docs/FINGERPRINT.md`
+  dan belum diuji dengan perangkat nyata.
+- Notifikasi approval lewat WhatsApp belum terhubung; jalurnya dirancang
+  lewat n8n + WAHA (proyek `otomasi-wa`).
+- Premi BPJS bagian perusahaan belum diperlakukan sebagai penghasilan bruto
+  (gross-up); rekonsiliasi PPh 21 akhir tahun hanya diterapkan di Desember —
+  karyawan yang resign di tengah tahun belum diperlakukan khusus.
+- Sinkronisasi KPI harian ke BD Workspace membutuhkan `schedule:run` aktif
+  di server; backup database terjadwal belum dipasang.
 
 ## Rencana pengembangan
 
-1. Skema TER PPh 21 + form 1721-A1.
-2. API absensi (mobile/GPS) dan integrasi mesin fingerprint.
-3. Multi-company switcher dan consolidasi payroll.
-4. Notifikasi approval via email/queue.
-5. Rekap pajak & BPJS siap lapor (CSV/Excel).
+1. Adapter ADMS fingerprint + pengujian dengan perangkat nyata.
+2. Notifikasi approval via WhatsApp (n8n + WAHA).
+3. Rekap pajak 1721-A1 & BPJS siap lapor (CSV/Excel).
+4. Aplikasi absensi native dengan deteksi mock-location dan atestasi perangkat.
