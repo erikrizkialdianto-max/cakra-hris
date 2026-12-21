@@ -10,8 +10,10 @@ File-nya ada di folder `deploy/` repo ini (`docker-compose.prod.yml`,
 1. Buka <https://azure.microsoft.com/en-us/free/students/> → **Get started**
    lalu verifikasi dengan email kampus (STIMATA). Kredit $100 diberikan
    dan dapat diperbarui tiap tahun selama status mahasiswa terverifikasi.
-2. Kartu kredit/debit tetap diminta untuk verifikasi identitas.
-   Pastikan budget alert disetel di portal (Cost Management) agar tidak
+2. Tidak perlu kartu kredit — FAQ resmi Azure for Students mencantumkan:
+   *"Free (no credit card required) with a $100 credit"*. Kredit berlaku
+   12 bulan dan dapat diperbarui selama status mahasiswa terverifikasi.
+   Tetap setel budget alert di portal (Cost Management) agar tidak
    kaget tagihan bila kredit habis.
 
 ## 2. Buat VM
