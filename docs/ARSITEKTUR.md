@@ -161,7 +161,9 @@ KPI bulanan dibentuk `KpiSyncService` sebagai batch JSON
 halaman Laporan atau dikirim langsung ke BD Workspace
 (`KPI_SYNC_URL` + Bearer `KPI_SYNC_TOKEN`) lewat tombol
 "Kirim ke BD Workspace" — respons per batch dicatat dan kegagalan
-tidak menghentikan batch lain.
+tidak menghentikan batch lain. Bila `KPI_SYNC_AUTO_PUSH=true`,
+penutupan periode payroll otomatis ikut mengirim KPI bulan itu
+(kegagalan sinkron hanya dilaporkan, tidak membatalkan penutupan).
 
 ## 5. Audit log
 
