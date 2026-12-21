@@ -111,6 +111,33 @@ class ReportController extends Controller
         }, 'kpi-'.$periode.'.json', ['Content-Type' => 'application/json']);
     }
 
+    /** Kirim KPI periode terpilih langsung ke BD Workspace (KPI_SYNC_URL). */
+    public function pushKpi(Request $request, KpiSyncService $service): \Illuminate\Http\RedirectResponse
+    {
+        $request->validate([
+            'month' => ['required', 'integer', 'between:1,12'],
+            'year' => ['required', 'integer', 'between:2020,2100'],
+        ]);
+
+        $periode = sprintf('%04d-%02d', $request->integer('year'), $request->integer('month'));
+
+        try {
+            $results = $service->push($periode);
+        } catch (\Throwable $e) {
+            return back()->withErrors(['report' => 'Gagal mengirim KPI ke BD Workspace: '.$e->getMessage()]);
+        }
+
+        $sent = collect($results)->where('ok', true)->count();
+        $failed = collect($results)->where('ok', false)->first();
+        \App\Services\ActivityLogger::log('update', 'kpi_sync', null, "Push KPI {$periode} ke BD Workspace: {$sent}/".count($results).' batch berhasil');
+
+        if ($failed) {
+            return back()->withErrors(['report' => "KPI {$periode} terkirim {$sent}/".count($results)." batch. Batch {$failed['batch']} gagal: {$failed['message']}"]);
+        }
+
+        return back()->with('success', "KPI {$periode} berhasil dikirim ke BD Workspace (".count($results).' batch).');
+    }
+
     public function attendanceCsv(Request $request): StreamedResponse
     {
         $month = $request->integer('month', now()->month);

@@ -36,6 +36,12 @@
         <div class="flex gap-2">
             <a href="{{ route('reports.attendance.csv', ['month' => $month, 'year' => $year]) }}" class="btn-secondary btn-sm">CSV absensi</a>
             <a href="{{ route('reports.kpi.json', ['month' => $month, 'year' => $year]) }}" class="btn-secondary btn-sm">JSON KPI (sync HR app)</a>
+            <form method="POST" action="{{ route('reports.kpi.push') }}">
+                @csrf
+                <input type="hidden" name="month" value="{{ $month }}">
+                <input type="hidden" name="year" value="{{ $year }}">
+                <button class="btn-primary btn-sm" onclick="return confirm('Kirim KPI {{ $month }}/{{ $year }} ke BD Workspace sekarang?')">Kirim ke BD Workspace</button>
+            </form>
             @if($selectedPeriod)
                 <a href="{{ route('reports.payroll.csv', ['period' => $selectedPeriod->id]) }}" class="btn-secondary btn-sm">CSV payroll</a>
             @endif

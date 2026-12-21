@@ -98,6 +98,9 @@ Route::middleware('auth')->group(function () {
         Route::delete('/payroll/{period}', [PayrollController::class, 'destroy'])->name('payroll.destroy');
     });
 
+    Route::post('/reports/kpi-sync', [ReportController::class, 'pushKpi'])
+        ->middleware(['role:admin,hr', 'permission:payroll.manage'])
+        ->name('reports.kpi.push');
     Route::middleware(['role:admin,hr,manager', 'permission:reports.view'])->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/payroll.csv', [ReportController::class, 'payrollCsv'])->name('reports.payroll.csv');

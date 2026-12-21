@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Attendance;
 use App\Models\Employee;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
+use RuntimeException;
 
 class KpiSyncService
 {
@@ -66,5 +68,50 @@ class KpiSyncService
             'batch' => ($index + 1).'_of_'.$total,
             'data' => $batch,
         ])->all();
+    }
+
+    /**
+     * Kirim payload per batch ke aplikasi HR tujuan (KPI_SYNC_URL) dengan
+     * Bearer token. Mengembalikan ringkasan per batch; kegagalan satu batch
+     * (termasuk koneksi) tidak abort sisanya.
+     *
+     * @return array<int, array{batch: string, ok: bool, status: int|null, message: string}>
+     */
+    public function push(string $periode): array
+    {
+        $url = (string) config('services.kpi_sync.url', '');
+        $token = (string) config('services.kpi_sync.token', '');
+
+        if ($url === '' || $token === '') {
+            throw new RuntimeException('KPI_SYNC_URL / KPI_SYNC_TOKEN belum diatur di .env.');
+        }
+
+        $results = [];
+        foreach ($this->payloads($periode) as $payload) {
+            try {
+                $response = Http::withToken($token)
+                    ->acceptJson()
+                    ->timeout(30)
+                    ->post($url, $payload);
+
+                $results[] = [
+                    'batch' => $payload['batch'],
+                    'ok' => $response->successful(),
+                    'status' => $response->status(),
+                    'message' => $response->successful()
+                        ? 'OK'
+                        : 'HTTP '.$response->status().': '.str($response->body())->limit(160),
+                ];
+            } catch (\Throwable $e) {
+                $results[] = [
+                    'batch' => $payload['batch'],
+                    'ok' => false,
+                    'status' => null,
+                    'message' => $e->getMessage(),
+                ];
+            }
+        }
+
+        return $results;
     }
 }
