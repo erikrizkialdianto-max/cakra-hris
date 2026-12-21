@@ -326,6 +326,36 @@
     window.addEventListener('online', flushQueue);
     renderQueue();
     flushQueue();
+
+    // --- Sinkron status: approval atasan/HR harus langsung terlihat ---
+    // Halaman memeriksa status absen hari ini tiap 20 detik dan setiap
+    // aplikasi dibuka kembali; bila berubah, halaman dimuat ulang sekali.
+    // Muat ulang ditunda saat karyawan sedang mengetik (tidak hilang).
+    let lastKnownStatus = null;
+    const pollStatus = async () => {
+        if (document.hidden) return;
+        try {
+            const response = await fetch(@json(route('mobile.status')), {
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json', 'Cache-Control': 'no-store' },
+            });
+            if (!response.ok) return;
+            const current = JSON.stringify(await response.json());
+            if (lastKnownStatus === null) {
+                lastKnownStatus = current;
+                return;
+            }
+            if (current === lastKnownStatus) return;
+            const active = document.activeElement;
+            const typing = active && ['TEXTAREA', 'INPUT', 'SELECT'].includes(active.tagName);
+            if (typing) return; // coba lagi pada polling berikutnya
+            window.location.reload();
+        } catch (e) { /* offline: antrean offline yang menangani */ }
+    };
+    setInterval(pollStatus, 20000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) pollStatus();
+    });
 </script>
 </body>
 </html>

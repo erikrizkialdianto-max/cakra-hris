@@ -39,6 +39,31 @@ class MobileAttendanceController extends Controller
         return view('attendance.mobile', compact('employee', 'attendance'));
     }
 
+    /**
+     * Status absen hari ini untuk polling halaman mobile: halaman memeriksa
+     * berkala agar perubahan dari sisi atasan/HR (approval dinas luar)
+     * langsung tampil tanpa muat ulang manual.
+     */
+    public function status(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $employee = $request->user()->employee;
+
+        $attendance = $employee
+            ? Attendance::query()
+                ->where('employee_id', $employee->id)
+                ->whereDate('attendance_date', now()->toDateString())
+                ->first()
+            : null;
+
+        return response()->json([
+            'check_in' => $attendance?->check_in,
+            'check_out' => $attendance?->check_out,
+            'status' => $attendance?->status,
+            'location_type' => $attendance?->location_type ?? 'kantor',
+            'approval_status' => $attendance?->approval_status ?? 'approved',
+        ]);
+    }
+
     public function clockIn(Request $request): RedirectResponse
     {
         if ($guard = $this->guardMobileDevice($request)) {
