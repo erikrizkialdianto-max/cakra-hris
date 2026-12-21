@@ -82,4 +82,46 @@ class KpiSyncPushTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_tutup_periode_payroll_otomatis_push_kpi_bila_diaktifkan(): void
+    {
+        Http::fake(['*' => Http::response(['ok' => true], 200)]);
+        config(['services.kpi_sync.auto_push_on_close' => true]);
+
+        $this->buildEmployee(['code' => 'CGKN-9002']);
+        $period = \App\Models\PayrollPeriod::create([
+            'company_id' => $this->buildCompany()->id,
+            'year' => 2026,
+            'month' => 11,
+            'status' => 'processed',
+        ]);
+        $hr = $this->buildUser('hr', $this->buildEmployee());
+
+        $this->actingAs($hr)
+            ->post(route('payroll.close', $period))
+            ->assertRedirect()
+            ->assertSessionHas('success', fn ($msg) => str_contains($msg, 'KPI bulan ini otomatis terkirim ke BD Workspace'));
+
+        $this->assertSame('closed', $period->fresh()->status);
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://bd-workspace-theta.vercel.app/api/kpi-sync'
+            && $request['periode'] === '2026-11');
+    }
+
+    public function test_tutup_periode_tanpa_auto_push_tidak_mengirim(): void
+    {
+        Http::fake();
+        config(['services.kpi_sync.auto_push_on_close' => false]);
+
+        $period = \App\Models\PayrollPeriod::create([
+            'company_id' => $this->buildCompany()->id,
+            'year' => 2026,
+            'month' => 11,
+            'status' => 'processed',
+        ]);
+        $hr = $this->buildUser('hr', $this->buildEmployee());
+
+        $this->actingAs($hr)->post(route('payroll.close', $period))->assertRedirect()->assertSessionHas('success');
+
+        Http::assertNothingSent();
+    }
 }

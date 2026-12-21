@@ -32,6 +32,7 @@ return [
         'url' => env('KPI_SYNC_URL'),
         'token' => env('KPI_SYNC_TOKEN'),
         'source' => env('KPI_SYNC_SOURCE', 'CAKRAHR'),
+        'auto_push_on_close' => env('KPI_SYNC_AUTO_PUSH', false),
     ],
 
     'slack' => [

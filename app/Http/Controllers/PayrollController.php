@@ -173,7 +173,23 @@ class PayrollController extends Controller
 
         ActivityLogger::log('close', 'payroll_period', $period->id, "Tutup payroll {$period->label}");
 
-        return back()->with('success', "Payroll {$period->label} ditutup dan dikunci.");
+        $message = "Payroll {$period->label} ditutup dan dikunci.";
+
+        // Otomatis bila diaktifkan: KPI bulan ini langsung ke BD Workspace,
+        // kegagalan sinkron tidak menggagalkan penutupan periode.
+        if (config('services.kpi_sync.auto_push_on_close')) {
+            try {
+                $results = app(\App\Services\KpiSyncService::class)->push(sprintf('%04d-%02d', $period->year, $period->month));
+                $failed = collect($results)->where('ok', false)->first();
+                $message .= $failed
+                    ? " Sinkron KPI ke BD Workspace: batch {$failed['batch']} gagal ({$failed['message']}) — kirim ulang lewat tombol di Laporan."
+                    : ' KPI bulan ini otomatis terkirim ke BD Workspace.';
+            } catch (\Throwable $e) {
+                $message .= ' Sinkron KPI ke BD Workspace gagal: '.$e->getMessage();
+            }
+        }
+
+        return back()->with('success', $message);
     }
 
     public function destroy(PayrollPeriod $period): RedirectResponse
