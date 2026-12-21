@@ -59,4 +59,25 @@ class PermissionGranularTest extends TestCase
         $this->assertTrue($user->canAccessModule('employees.manage'));
         $this->assertFalse($user->canAccessModule('payroll.manage'));
     }
+
+    public function test_menu_sidebar_mengikuti_permission(): void
+    {
+        $limitedHr = $this->buildUser('hr', $this->buildEmployee(), ['permissions' => ['employees.manage']]);
+
+        $this->actingAs($limitedHr)->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee(route('payroll.index'), false)
+            ->assertDontSee(route('reports.index'), false)
+            ->assertDontSee(route('master.index'), false)
+            ->assertSee(route('employees.index'), false);
+
+        $defaultHr = $this->buildUser('hr', $this->buildEmployee());
+        $this->actingAs($defaultHr)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(route('payroll.index'), false)
+            ->assertSee(route('reports.index'), false)
+            ->assertSee(route('master.index'), false)
+            ->assertSee(route('logs.index'), false)
+            ->assertDontSee(route('users.index'), false);
+    }
 }
