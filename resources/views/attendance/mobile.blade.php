@@ -59,6 +59,15 @@
         </div>
     </div>
 
+    @if(! $attendance?->check_in)
+        <div class="card mb-4">
+            <div class="card-body text-sm text-slate-600">
+                <div class="font-semibold text-slate-800">KPI hari ini</div>
+                <p class="mt-1">Belum ada absen masuk tercatat. Begitu absen masuk tercatat — dari mesin fingerprint di kantor atau tombol di halaman ini — form <strong>target KPI</strong> muncul tepat di bawah kartu status ini. Setelah absen pulang tercatat, form <strong>realisasi KPI</strong> muncul dengan cara yang sama.</p>
+            </div>
+        </div>
+    @endif
+
     @if($attendance?->check_in && ! $attendance->check_out && ! $attendance->kpi_target_in)
         <form method="POST" action="{{ route('mobile.kpi-target') }}" class="card mb-4">
             @csrf

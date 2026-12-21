@@ -23,7 +23,8 @@ class MobilePwaTest extends TestCase
             ->assertSee('/sw.js', false)
             ->assertSee('cakra-attendance-queue', false)
             ->assertSee('offline-queue', false)
-            ->assertSee('btn-install', false);
+            ->assertSee('btn-install', false)
+            ->assertSee('KPI hari ini', false);
     }
 
     public function test_manifest_valid_dan_ikon_installable_ada(): void
