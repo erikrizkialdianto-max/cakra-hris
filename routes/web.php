@@ -13,6 +13,7 @@ use App\Http\Controllers\OvertimeController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QueueMonitorController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -125,6 +126,13 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(['role:admin,hr', 'permission:logs.view'])->group(function () {
         Route::get('/logs', [ActivityLogController::class, 'index'])->name('logs.index');
+    });
+
+    Route::middleware(['role:admin,hr', 'permission:logs.view'])->group(function () {
+        Route::get('/admin/queue', [QueueMonitorController::class, 'index'])->name('queue.index');
+        Route::post('/admin/queue/retry-all', [QueueMonitorController::class, 'retryAll'])->name('queue.retry-all');
+        Route::post('/admin/queue/{id}/retry', [QueueMonitorController::class, 'retry'])->where('id', '[^/]+')->name('queue.retry');
+        Route::delete('/admin/queue/{id}', [QueueMonitorController::class, 'forget'])->where('id', '[^/]+')->name('queue.forget');
     });
 });
 

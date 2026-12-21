@@ -75,6 +75,9 @@
                 <a href="{{ route('logs.index') }}" class="nav-link {{ request()->routeIs('logs.*') ? 'active' : '' }}">
                     <span class="text-base">🧾</span> Audit Log
                 </a>
+                <a href="{{ route('queue.index') }}" class="nav-link {{ request()->routeIs('queue.*') ? 'active' : '' }}">
+                    <span class="text-base">⚠️</span> Antrean Gagal
+                </a>
             @endif
         </nav>
 
