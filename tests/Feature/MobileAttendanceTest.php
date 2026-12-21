@@ -428,4 +428,34 @@ class MobileAttendanceTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_flag_gps_tampil_di_antrean_approval_hr(): void
+    {
+        Carbon::setTestNow('2026-06-15 09:00:00');
+        $employee = $this->buildEmployee();
+        Attendance::create([
+            'employee_id' => $employee->id,
+            'attendance_date' => '2026-06-10',
+            'check_in' => '08:00',
+            'check_out' => '17:00',
+            'status' => 'present',
+            'location_type' => 'luar_kota',
+            'approval_status' => 'pending',
+            'note' => 'Kunjungan outlet',
+            'check_in_lat' => -7.336,
+            'check_in_lng' => 112.735,
+            'check_in_gps_flags' => ['static_coordinates', 'tz_mismatch'],
+            'kpi_target_in' => 'Target harian',
+            'kpi_result_out' => 'Selesai',
+            'kpi_achievement_pct' => 90,
+        ]);
+        $hr = $this->buildUser('hr', $this->buildEmployee());
+
+        $this->actingAs($hr)->get('/attendance?month=6&year=2026')
+            ->assertOk()
+            ->assertSee('Koordinat GPS identik di semua sampel')
+            ->assertSee('Zona waktu HP tidak cocok dengan koordinat');
+
+        Carbon::setTestNow();
+    }
 }

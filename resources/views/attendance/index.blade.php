@@ -62,6 +62,7 @@
                 <div class="card-title">⏳ Menunggu approval dinas luar ({{ $pendingApprovals->count() }})</div>
             </div>
             <div class="divide-y divide-slate-100">
+                @php($gpsFlagLabels = ['static_coordinates' => 'Koordinat GPS identik di semua sampel', 'tz_mismatch' => 'Zona waktu HP tidak cocok dengan koordinat'])
                 @foreach($pendingApprovals as $pending)
                     <div class="flex flex-wrap items-center gap-3 p-4">
                         @if($pending->check_in_photo)
@@ -73,6 +74,9 @@
                                 {{ $pending->employee->branch?->name }} · Tujuan: {{ $pending->note ?? '-' }}
                                 @if($pending->check_in_lat)
                                     · <a class="font-semibold text-emerald-700 hover:underline" target="_blank" href="https://www.google.com/maps?q={{ $pending->check_in_lat }},{{ $pending->check_in_lng }}">📍 Titik GPS</a>
+                                @endif
+                                @if($pending->check_in_gps_flags)
+                                    · <span class="font-semibold text-rose-600" title="Flag risiko GPS terdeteksi server">⚠ GPS: {{ collect($pending->check_in_gps_flags)->map(fn ($flag) => $gpsFlagLabels[$flag] ?? $flag)->implode('; ') }}</span>
                                 @endif
                             </div>
                         </div>
@@ -138,7 +142,14 @@
                     <tbody class="divide-y divide-slate-100">
                     @foreach($kpiAssessments as $row)
                         <tr>
-                            <td class="px-3 py-2 font-medium text-slate-700">{{ $row->employee->full_name }}</td>
+                            <td class="px-3 py-2 font-medium text-slate-700">
+                                {{ $row->employee->full_name }}
+                                @if($row->check_in_gps_flags || $row->check_out_gps_flags)
+                                    <div class="text-[10px] font-semibold text-rose-600">
+                                        ⚠ GPS: {{ collect(array_merge($row->check_in_gps_flags ?? [], $row->check_out_gps_flags ?? []))->unique()->map(fn ($flag) => ['static_coordinates' => 'Koordinat identik di semua sampel', 'tz_mismatch' => 'Zona waktu HP tidak cocok'][$flag] ?? $flag)->implode('; ') }}
+                                    </div>
+                                @endif
+                            </td>
                             <td class="whitespace-nowrap px-3 py-2">{{ $row->attendance_date->format('d/m/Y') }}</td>
                             <td class="max-w-xs px-3 py-2 text-slate-500">
                                 <span title="{{ $row->kpi_target_in }}">{{ \Illuminate\Support\Str::limit($row->kpi_target_in, 45) }}</span>
