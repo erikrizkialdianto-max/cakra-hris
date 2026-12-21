@@ -98,6 +98,9 @@ class KpiSyncService
                     'batch' => $payload['batch'],
                     'ok' => $response->successful(),
                     'status' => $response->status(),
+                    'written' => $response->json('written'),
+                    'added' => $response->json('added'),
+                    'updated' => $response->json('updated'),
                     'message' => $response->successful()
                         ? 'OK'
                         : 'HTTP '.$response->status().': '.str($response->body())->limit(160),

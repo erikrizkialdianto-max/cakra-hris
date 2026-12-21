@@ -164,6 +164,13 @@ halaman Laporan atau dikirim langsung ke BD Workspace
 tidak menghentikan batch lain. Bila `KPI_SYNC_AUTO_PUSH=true`,
 penutupan periode payroll otomatis ikut mengirim KPI bulan itu
 (kegagalan sinkron hanya dilaporkan, tidak membatalkan penutupan).
+Di sisi BD Workspace, endpoint `/api/kpi-sync` memvalidasi token lalu
+menulis baris ke tab `KPI_CakraHR` di Google Sheet (upsert per
+`idempotency_key`, kolom `UpdatedAt` WIB) — jadi web BD adalah
+perantara validasi, penyimpanannya di Sheet. Jadwal harian
+(`kpi-sync-daily`, 17:30) mengirim KPI bulan berjalan agar progres
+harian terlihat, ditambah sync final tiap tanggal 1 untuk bulan
+sebelumnya.
 
 ## 5. Audit log
 

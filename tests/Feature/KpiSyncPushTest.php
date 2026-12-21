@@ -124,4 +124,17 @@ class KpiSyncPushTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_perintah_kpi_sync_mengirim_bulan_berjalan(): void
+    {
+        Http::fake(['*' => Http::response(['ok' => true, 'written' => 1, 'added' => 0, 'updated' => 1], 200)]);
+        $this->buildEmployee(['code' => 'CGKN-9003']);
+
+        $this->artisan('kpi:sync', ['periode' => '2026-12'])
+            ->assertExitCode(0)
+            ->expectsOutputToContain('diperbarui 1');
+
+        Http::assertSent(fn (Request $request) => $request['periode'] === '2026-12'
+            && $request->header('Idempotency-Key')[0] === 'kpi-2026-12-batch-1_of_1');
+    }
 }

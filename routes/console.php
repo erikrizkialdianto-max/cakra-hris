@@ -17,3 +17,11 @@ Schedule::call(function () {
     ->monthlyOn(1, '01:00')
     ->name('kpi-sync-monthly')
     ->withoutOverlapping();
+
+// Update-an harian bulan berjalan ke BD Workspace (web -> Google Sheet
+// tab KPI_CakraHR, upsert per idempotency_key) supaya progres KPI bulan
+// ini terlihat setiap hari tanpa menunggu akhir bulan.
+Schedule::command('kpi:sync')
+    ->dailyAt('17:30')
+    ->name('kpi-sync-daily')
+    ->withoutOverlapping();
