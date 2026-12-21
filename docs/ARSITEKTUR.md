@@ -126,6 +126,9 @@ kolom `*_gps_accuracy`, `*_captured_at`, dan `*_gps_flags`:
   koordinat identik persis di semua sampel (`static_coordinates`, ciri
   fake GPS statis) dan timezone perangkat tidak cocok dengan bujur
   koordinat (`tz_mismatch`).
+- halaman mobile mem-poll `GET /m/absen/status` tiap 20 detik dan saat
+  aplikasi dibuka kembali, agar approval atasan/HR langsung terlihat
+  tanpa muat ulang manual (muat ulang ditunda saat karyawan mengetik).
 
 Batasan yang diterima secara sadar: User-Agent bisa dipalsukan tool
 teknis dan koordinat GPS dari browser web bisa dipalsukan aplikasi mock

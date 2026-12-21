@@ -399,4 +399,33 @@ class MobileAttendanceTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_status_polling_memantulkan_approval_terbaru(): void
+    {
+        Carbon::setTestNow('2026-06-01 09:00:00');
+        $employee = $this->buildEmployee();
+        $user = $this->buildUser('employee', $employee);
+        $attendance = Attendance::create([
+            'employee_id' => $employee->id,
+            'attendance_date' => '2026-06-01',
+            'check_in' => '08:00',
+            'status' => 'present',
+            'location_type' => 'luar_kota',
+            'approval_status' => 'pending',
+        ]);
+
+        $this->actingAs($user)->getJson(route('mobile.status'))
+            ->assertOk()
+            ->assertJsonPath('approval_status', 'pending')
+            ->assertJsonPath('location_type', 'luar_kota');
+
+        // Atasan/HR menyetujui dari web; polling berikutnya harus melihatnya.
+        $attendance->update(['approval_status' => 'approved']);
+
+        $this->actingAs($user)->getJson(route('mobile.status'))
+            ->assertOk()
+            ->assertJsonPath('approval_status', 'approved');
+
+        Carbon::setTestNow();
+    }
 }
