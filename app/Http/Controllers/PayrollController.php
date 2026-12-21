@@ -27,6 +27,7 @@ class PayrollController extends Controller
     {
         $periods = PayrollPeriod::query()
             ->with('company')
+            ->when(auth()->user()?->activeCompanyId(), fn ($query, $companyId) => $query->where('company_id', $companyId))
             ->withCount('payrolls')
             ->withSum('payrolls', 'net')
             ->orderByDesc('year')

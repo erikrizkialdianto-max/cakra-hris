@@ -93,14 +93,28 @@ class Employee extends Model
         }
 
         if (in_array($user->role, ['admin', 'hr'], true)) {
+            // Semua cabang dalam perusahaan aktif (switcher topbar).
+        } elseif ($user->role === 'manager' && $user->employee?->branch_id) {
+            $query->where('branch_id', $user->employee->branch_id);
+        } else {
+            $query->whereKey($user->employee_id);
+        }
+
+        $companyId = $user->activeCompanyId();
+        if ($companyId) {
+            $query->whereHas('branch', fn (Builder $branch) => $branch->where('company_id', $companyId));
+        }
+
+        return $query;
+    }
+
+    public function scopeOfCompany(Builder $query, ?int $companyId): Builder
+    {
+        if (! $companyId) {
             return $query;
         }
 
-        if ($user->role === 'manager' && $user->employee?->branch_id) {
-            return $query->where('branch_id', $user->employee->branch_id);
-        }
-
-        return $query->whereKey($user->employee_id);
+        return $query->whereHas('branch', fn (Builder $branch) => $branch->where('company_id', $companyId));
     }
 
     public function getStatusLabelAttribute(): string

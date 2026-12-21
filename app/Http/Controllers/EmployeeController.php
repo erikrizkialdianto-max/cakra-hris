@@ -46,7 +46,9 @@ class EmployeeController extends Controller
 
         $employees = $query->orderBy('full_name')->paginate(12)->withQueryString();
 
-        $branches = Branch::orderBy('name')->get();
+        $branches = Branch::query()
+            ->when($request->user()->activeCompanyId(), fn ($q, $companyId) => $q->where('company_id', $companyId))
+            ->orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
 
         return view('employees.index', compact('employees', 'branches', 'departments'));

@@ -36,6 +36,7 @@ class DashboardController extends Controller
         $pendingOvertime = \App\Models\OvertimeRequest::query()->whereIn('employee_id', $employeeIds)->where('status', 'pending')->count();
 
         $lastPeriod = PayrollPeriod::query()
+            ->when($user->activeCompanyId(), fn ($query, $companyId) => $query->where('company_id', $companyId))
             ->when(! $user->canSeeAllBranches(), function ($query) {
                 $query->whereRaw('1 = 0');
             })
@@ -95,6 +96,7 @@ class DashboardController extends Controller
 
         $branchBreakdown = \App\Models\Branch::query()
             ->withCount(['employees' => fn ($query) => $query->active()])
+            ->when($user->activeCompanyId(), fn ($query, $companyId) => $query->where('company_id', $companyId))
             ->when(! $user->canSeeAllBranches() && $user->employee?->branch_id, fn ($query) => $query->whereKey($user->employee->branch_id))
             ->orderByDesc('employees_count')
             ->get();
