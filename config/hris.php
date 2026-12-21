@@ -62,4 +62,36 @@ return [
         'max_captured_age_seconds' => 86400,
         'max_travel_speed_kmh' => 250,
     ],
+
+    // Permission granular per modul. Default per role berlaku bila
+    // users.permissions kosong (null); bila diisi, daftar itulah yang dipakai.
+    'permissions' => [
+        'employees.manage' => 'Kelola karyawan',
+        'attendance.manage' => 'Input absensi manual',
+        'attendance.approve' => 'Approval dinas luar & skor atasan',
+        'leave.approve' => 'Approval cuti',
+        'overtime.approve' => 'Approval lembur',
+        'payroll.manage' => 'Kelola payroll & THR/bonus',
+        'reports.view' => 'Lihat laporan',
+        'master.manage' => 'Master data',
+        'users.manage' => 'Kelola pengguna',
+        'logs.view' => 'Audit log',
+    ],
+
+    'role_permissions' => [
+        'admin' => [
+            'employees.manage', 'attendance.manage', 'attendance.approve',
+            'leave.approve', 'overtime.approve', 'payroll.manage',
+            'reports.view', 'master.manage', 'users.manage', 'logs.view',
+        ],
+        'hr' => [
+            'employees.manage', 'attendance.manage', 'attendance.approve',
+            'leave.approve', 'overtime.approve', 'payroll.manage',
+            'reports.view', 'master.manage', 'logs.view',
+        ],
+        'manager' => [
+            'attendance.approve', 'leave.approve', 'overtime.approve', 'reports.view',
+        ],
+        'employee' => [],
+    ],
 ];

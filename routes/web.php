@@ -39,17 +39,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->whereNumber('employee')->name('employees.show');
 
     Route::middleware('role:admin,hr')->group(function () {
-        Route::get('/employees/create', [EmployeeController::class, 'create'])->name('employees.create');
-        Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
-        Route::get('/employees/{employee}/edit', [EmployeeController::class, 'edit'])->whereNumber('employee')->name('employees.edit');
-        Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->whereNumber('employee')->name('employees.update');
-        Route::post('/employees/{employee}/contracts', [EmployeeController::class, 'storeContract'])->name('employees.contracts.store');
+        Route::get('/employees/create', [EmployeeController::class, 'create'])->middleware('permission:employees.manage')->name('employees.create');
+        Route::post('/employees', [EmployeeController::class, 'store'])->middleware('permission:employees.manage')->name('employees.store');
+        Route::get('/employees/{employee}/edit', [EmployeeController::class, 'edit'])->whereNumber('employee')->middleware('permission:employees.manage')->name('employees.edit');
+        Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->whereNumber('employee')->middleware('permission:employees.manage')->name('employees.update');
+        Route::post('/employees/{employee}/contracts', [EmployeeController::class, 'storeContract'])->middleware('permission:employees.manage')->name('employees.contracts.store');
 
-        Route::get('/attendance/create', [AttendanceController::class, 'create'])->name('attendance.create');
-        Route::post('/attendance', [AttendanceController::class, 'store'])->name('attendance.store');
-        Route::get('/attendance/{attendance}/edit', [AttendanceController::class, 'edit'])->name('attendance.edit');
-        Route::put('/attendance/{attendance}', [AttendanceController::class, 'update'])->name('attendance.update');
-        Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
+        Route::get('/attendance/create', [AttendanceController::class, 'create'])->middleware('permission:attendance.manage')->name('attendance.create');
+        Route::post('/attendance', [AttendanceController::class, 'store'])->middleware('permission:attendance.manage')->name('attendance.store');
+        Route::get('/attendance/{attendance}/edit', [AttendanceController::class, 'edit'])->middleware('permission:attendance.manage')->name('attendance.edit');
+        Route::put('/attendance/{attendance}', [AttendanceController::class, 'update'])->middleware('permission:attendance.manage')->name('attendance.update');
+        Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->middleware('permission:attendance.manage')->name('attendance.destroy');
     });
 
     Route::get('/m/absen', [MobileAttendanceController::class, 'show'])->name('mobile.attendance');
@@ -58,7 +58,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/m/absen/kpi-target', [MobileAttendanceController::class, 'updateKpiTarget'])->name('mobile.kpi-target');
     Route::post('/m/absen/kpi-result', [MobileAttendanceController::class, 'updateKpiResult'])->name('mobile.kpi-result');
 
-    Route::middleware('role:admin,hr,manager')->group(function () {
+    Route::middleware(['role:admin,hr,manager', 'permission:attendance.approve'])->group(function () {
         Route::post('/attendance/{attendance}/supervisor-score', [AttendanceController::class, 'supervisorScore'])->name('attendance.supervisor-score');
         Route::post('/attendance/{attendance}/approve', [AttendanceController::class, 'approve'])->name('attendance.approve');
         Route::post('/attendance/{attendance}/reject', [AttendanceController::class, 'reject'])->name('attendance.reject');
@@ -70,21 +70,21 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/leave', [LeaveController::class, 'index'])->name('leave.index');
     Route::post('/leave', [LeaveController::class, 'store'])->name('leave.store');
-    Route::middleware('role:admin,hr,manager')->group(function () {
+    Route::middleware(['role:admin,hr,manager', 'permission:leave.approve'])->group(function () {
         Route::post('/leave/{leave}/approve', [LeaveController::class, 'approve'])->name('leave.approve');
         Route::post('/leave/{leave}/reject', [LeaveController::class, 'reject'])->name('leave.reject');
     });
 
     Route::get('/overtime', [OvertimeController::class, 'index'])->name('overtime.index');
     Route::post('/overtime', [OvertimeController::class, 'store'])->name('overtime.store');
-    Route::middleware('role:admin,hr,manager')->group(function () {
+    Route::middleware(['role:admin,hr,manager', 'permission:overtime.approve'])->group(function () {
         Route::post('/overtime/{overtime}/approve', [OvertimeController::class, 'approve'])->name('overtime.approve');
         Route::post('/overtime/{overtime}/reject', [OvertimeController::class, 'reject'])->name('overtime.reject');
     });
 
     Route::get('/payroll/{payroll}/payslip', [PayrollController::class, 'payslip'])->name('payroll.payslip');
 
-    Route::middleware('role:admin,hr')->group(function () {
+    Route::middleware(['role:admin,hr', 'permission:payroll.manage'])->group(function () {
         Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
         Route::post('/payroll', [PayrollController::class, 'store'])->name('payroll.store');
         Route::get('/payroll/{period}', [PayrollController::class, 'show'])->whereNumber('period')->name('payroll.show');
@@ -96,28 +96,28 @@ Route::middleware('auth')->group(function () {
         Route::delete('/payroll/{period}', [PayrollController::class, 'destroy'])->name('payroll.destroy');
     });
 
-    Route::middleware('role:admin,hr,manager')->group(function () {
+    Route::middleware(['role:admin,hr,manager', 'permission:reports.view'])->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/payroll.csv', [ReportController::class, 'payrollCsv'])->name('reports.payroll.csv');
         Route::get('/reports/attendance.csv', [ReportController::class, 'attendanceCsv'])->name('reports.attendance.csv');
         Route::get('/reports/kpi.json', [ReportController::class, 'kpiJson'])->name('reports.kpi.json');
     });
 
-    Route::middleware('role:admin,hr')->group(function () {
+    Route::middleware(['role:admin,hr', 'permission:master.manage'])->group(function () {
         Route::get('/master', [MasterDataController::class, 'index'])->name('master.index');
         Route::post('/master/{type}', [MasterDataController::class, 'store'])->name('master.store');
         Route::put('/master/{type}/{id}', [MasterDataController::class, 'update'])->name('master.update');
         Route::delete('/master/{type}/{id}', [MasterDataController::class, 'destroy'])->name('master.destroy');
     });
 
-    Route::middleware('role:admin')->group(function () {
+    Route::middleware(['role:admin', 'permission:users.manage'])->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
         Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
         Route::put('/users/{user}/password', [UserController::class, 'resetPassword'])->name('users.password');
     });
 
-    Route::middleware('role:admin,hr')->group(function () {
+    Route::middleware(['role:admin,hr', 'permission:logs.view'])->group(function () {
         Route::get('/logs', [ActivityLogController::class, 'index'])->name('logs.index');
     });
 });

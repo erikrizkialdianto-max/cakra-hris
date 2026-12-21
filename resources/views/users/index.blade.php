@@ -41,6 +41,16 @@
                                     <button class="btn-secondary btn-sm" title="{{ $user->active ? 'Nonaktifkan' : 'Aktifkan' }}">
                                         {{ $user->active ? 'Simpan' : 'Aktifkan' }}
                                     </button>
+                                    @php($effectivePermissions = $user->permissions ?? config('hris.role_permissions.'.$user->role, []))
+                                    <div class="mt-1 grid grid-cols-2 gap-x-2 text-[10px] text-slate-600">
+                                        @foreach($permissionOptions as $key => $label)
+                                            <label class="flex items-center gap-1">
+                                                <input type="checkbox" name="permissions[]" value="{{ $key }}" @checked(in_array($key, $effectivePermissions, true)) class="rounded border-slate-300 text-emerald-600">
+                                                {{ $label }}
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    <div class="text-[10px] text-slate-400">Tidak ada yang dicentang = default sesuai role. Admin selalu penuh.</div>
                                 </form>
                             </td>
                             <td class="text-xs">{{ $user->employee?->full_name ?? '—' }}</td>
@@ -84,6 +94,18 @@
                             <option value="{{ $employee->id }}">{{ $employee->full_name }} ({{ $employee->branch_name }})</option>
                         @endforeach
                     </select>
+                </div>
+                <div>
+                    <label class="label">Izin modul khusus</label>
+                    <div class="grid grid-cols-2 gap-1 text-xs text-slate-600">
+                        @foreach($permissionOptions as $key => $label)
+                            <label class="flex items-center gap-1">
+                                <input type="checkbox" name="permissions[]" value="{{ $key }}" class="rounded border-slate-300 text-emerald-600">
+                                {{ $label }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <p class="mt-1 text-[11px] text-slate-400">Tidak dicentang = mengikuti default role.</p>
                 </div>
                 <label class="flex items-center gap-2 text-sm">
                     <input type="checkbox" name="active" value="1" checked class="rounded border-slate-300 text-emerald-600"> Akun aktif

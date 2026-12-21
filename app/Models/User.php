@@ -19,6 +19,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'permissions',
         'employee_id',
         'active',
     ];
@@ -34,6 +35,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'active' => 'boolean',
+            'permissions' => 'array',
         ];
     }
 
@@ -96,6 +98,24 @@ class User extends Authenticatable
     public function canManageUsers(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /**
+     * Permission granular per modul. Admin selalu penuh (anti terkunci);
+     * users.permissions yang terisi menggantikan default role sepenuhnya;
+     * bila null, memakai default config/hris.php per role.
+     */
+    public function canAccessModule(string $permission): bool
+    {
+        if ($this->role === 'admin') {
+            return true;
+        }
+
+        if ($this->permissions !== null) {
+            return in_array($permission, $this->permissions, true);
+        }
+
+        return in_array($permission, config("hris.role_permissions.{$this->role}", []), true);
     }
 
     public function scopeForBranch($query, ?int $branchId)
