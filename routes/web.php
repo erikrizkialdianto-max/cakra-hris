@@ -90,6 +90,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/payroll/{period}', [PayrollController::class, 'show'])->whereNumber('period')->name('payroll.show');
         Route::post('/payroll/{period}/process', [PayrollController::class, 'process'])->name('payroll.process');
         Route::post('/payroll/{period}/close', [PayrollController::class, 'close'])->name('payroll.close');
+        Route::post('/payroll/{period}/additions', [PayrollController::class, 'storeAddition'])->name('payroll.additions.store');
+        Route::delete('/payroll/{period}/additions/{addition}', [PayrollController::class, 'destroyAddition'])->name('payroll.additions.destroy');
+        Route::get('/payroll/{period}/thr-suggestion/{employee}', [PayrollController::class, 'thrSuggestion'])->name('payroll.thr-suggestion');
         Route::delete('/payroll/{period}', [PayrollController::class, 'destroy'])->name('payroll.destroy');
     });
 

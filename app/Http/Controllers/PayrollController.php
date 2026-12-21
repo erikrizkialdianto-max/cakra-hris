@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Company;
+use App\Models\Employee;
 use App\Models\Payroll;
+use App\Models\PayrollAddition;
 use App\Models\PayrollPeriod;
 use App\Services\ActivityLogger;
+use App\Services\PayrollCalculator;
 use App\Services\PayrollService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +18,10 @@ use RuntimeException;
 
 class PayrollController extends Controller
 {
-    public function __construct(private readonly PayrollService $service) {}
+    public function __construct(
+        private readonly PayrollService $service,
+        private readonly PayrollCalculator $calculator,
+    ) {}
 
     public function index(): View
     {
@@ -85,7 +91,61 @@ class PayrollController extends Controller
             'payrolls' => $payrolls,
             'summary' => $summary,
             'branches' => \App\Models\Branch::orderBy('name')->get(),
+            'additions' => PayrollAddition::query()
+                ->with('employee')
+                ->where('payroll_period_id', $period->id)
+                ->orderBy('id')
+                ->get(),
+            'employees' => Employee::query()
+                ->whereHas('branch', fn ($q) => $q->where('company_id', $period->company_id))
+                ->active()
+                ->orderBy('full_name')
+                ->get(),
         ]);
+    }
+
+    public function storeAddition(Request $request, PayrollPeriod $period): RedirectResponse
+    {
+        if ($period->status === 'closed') {
+            return back()->withErrors(['payroll' => 'Periode sudah ditutup; penghasilan tambahan tidak dapat diubah.']);
+        }
+
+        $data = $request->validate([
+            'employee_id' => ['required', 'exists:employees,id'],
+            'code' => ['required', Rule::in(PayrollAddition::CODES)],
+            'label' => ['nullable', 'string', 'max:120'],
+            'amount' => ['required', 'numeric', 'min:1', 'max:2000000000'],
+        ]);
+
+        $addition = PayrollAddition::create($data + [
+            'payroll_period_id' => $period->id,
+            'label' => $data['label'] ?: ($data['code'] === 'THR' ? 'THR Keagamaan' : 'Bonus'),
+        ]);
+
+        ActivityLogger::log('create', 'payroll_addition', $addition->id, "Tambah {$data['code']} periode {$period->label}: Rp".number_format($amount = (float) $data['amount'], 0, ',', '.'));
+
+        return back()->with('success', 'Penghasilan tambahan ditambahkan. Klik Proses payroll untuk memasukkannya ke slip.');
+    }
+
+    public function destroyAddition(PayrollPeriod $period, PayrollAddition $addition): RedirectResponse
+    {
+        abort_unless($addition->payroll_period_id === $period->id, 404);
+
+        if ($period->status === 'closed') {
+            return back()->withErrors(['payroll' => 'Periode sudah ditutup; penghasilan tambahan tidak dapat diubah.']);
+        }
+
+        ActivityLogger::log('delete', 'payroll_addition', $addition->id, "Hapus {$addition->code} dari periode {$period->label}");
+        $addition->delete();
+
+        return back()->with('success', 'Penghasilan tambahan dihapus. Proses ulang payroll untuk memperbarui slip.');
+    }
+
+    public function thrSuggestion(PayrollPeriod $period, Employee $employee): \Illuminate\Http\JsonResponse
+    {
+        abort_unless($employee->branch?->company_id === $period->company_id, 404);
+
+        return response()->json(['amount' => $this->calculator->suggestedThr($employee, $period)]);
     }
 
     public function process(Request $request, PayrollPeriod $period): RedirectResponse

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Employee;
 use App\Models\OvertimeRequest;
+use App\Models\PayrollAddition;
 use App\Models\PayrollPeriod;
 use Carbon\Carbon;
 
@@ -31,7 +32,15 @@ class PayrollCalculator
             ? round($base / $config['overtime_divisor'] * $overtimeHours)
             : 0.0;
 
-        $gross = $base + $overtimePay;
+        // Penghasilan tidak tetap periode ini (THR, bonus, tunjangan lain) dari input HR.
+        $additions = PayrollAddition::query()
+            ->where('payroll_period_id', $period->id)
+            ->where('employee_id', $employee->id)
+            ->get();
+        $thrAmount = (float) $additions->where('code', 'THR')->sum('amount');
+        $bonusAmount = (float) $additions->whereIn('code', ['BONUS', 'TUNJANGAN'])->sum('amount');
+
+        $gross = $base + $overtimePay + $thrAmount + $bonusAmount;
 
         $kesCap = min($base, (float) $config['bpjs']['kesehatan']['cap']);
         $jpCap = min($base, (float) $config['bpjs']['jp']['cap']);
@@ -60,6 +69,8 @@ class PayrollCalculator
             'allowances' => $allowance,
             'overtime_hours' => round($overtimeHours, 2),
             'overtime_pay' => $overtimePay,
+            'thr_amount' => $thrAmount,
+            'bonus_amount' => $bonusAmount,
             'gross' => $gross,
             'bpjs_kesehatan_employee' => $kesEmployee,
             'bpjs_kesehatan_company' => $kesCompany,
@@ -74,6 +85,23 @@ class PayrollCalculator
             'pph21' => $pph21,
             'net' => $net,
         ];
+    }
+
+    /**
+     * Saran nominal THR: masa kerja >= 12 bulan = 1 bulan upah (gaji pokok +
+     * tunjangan tetap); 1-11 bulan proporsional masa/12 (PP 36/2021).
+     */
+    public function suggestedThr(Employee $employee, PayrollPeriod $period): float
+    {
+        $base = (float) $employee->basic_salary + (float) $employee->fixed_allowance;
+        $periodEnd = Carbon::create($period->year, $period->month, 1)->endOfMonth();
+        $months = (int) floor(Carbon::parse($employee->join_date)->diffInMonths($periodEnd));
+
+        if ($months < 1) {
+            return 0.0;
+        }
+
+        return $months >= 12 ? $base : round($base * $months / 12);
     }
 
     /**
@@ -180,6 +208,14 @@ class PayrollCalculator
                 'code' => 'OT', 'label' => 'Upah Lembur ('.$result['overtime_hours'].' jam)', 'kind' => 'earning',
                 'amount' => $result['overtime_pay'], 'sort' => 30,
             ];
+        }
+
+        if (($result['thr_amount'] ?? 0) > 0) {
+            $rows[] = ['code' => 'THR', 'label' => 'THR Keagamaan', 'kind' => 'earning', 'amount' => $result['thr_amount'], 'sort' => 40];
+        }
+
+        if (($result['bonus_amount'] ?? 0) > 0) {
+            $rows[] = ['code' => 'BONUS', 'label' => 'Bonus / tunjangan tidak tetap', 'kind' => 'earning', 'amount' => $result['bonus_amount'], 'sort' => 50];
         }
 
         $rows[] = ['code' => 'BPJS_KES_EMP', 'label' => 'BPJS Kesehatan (1%)', 'kind' => 'deduction', 'amount' => $result['bpjs_kesehatan_employee'], 'sort' => 110];
