@@ -46,7 +46,9 @@ class ReportController extends Controller
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        $periods = PayrollPeriod::query()->orderByDesc('year')->orderByDesc('month')->get();
+        $periods = PayrollPeriod::query()
+            ->when($user->activeCompanyId(), fn ($query, $companyId) => $query->where('company_id', $companyId))
+            ->orderByDesc('year')->orderByDesc('month')->get();
         $selectedPeriod = $request->query('period')
             ? $periods->firstWhere('id', (int) $request->query('period'))
             : ($periods->firstWhere('status', '!=', 'draft') ?? $periods->first());

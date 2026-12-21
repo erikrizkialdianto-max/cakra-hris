@@ -54,7 +54,11 @@ di `config/hris.php`). Defaultnya mengikuti role saat ini, tetapi admin
 dapat memberi pengguna izin khusus lewat halaman Pengguna
 (`users.permissions`); bila daftar itu terisi, isinya menggantikan
 default role sepenuhnya. Admin selalu dianggap penuh agar tidak
-terkunci dari sistemnya sendiri.
+terkunci dari sistemnya sendiri. Perusahaan aktif dipilih lewat
+switcher topbar (`users.activeCompanyId()`, disimpan di session) dan
+diterapkan di scope `visibleTo` — semua daftar berbasis karyawan
+otomatis mengikuti perusahaan aktif; admin/HR dapat beralih antar
+perusahaan, manager/karyawan hanya milik cabangnya.
 
 Pengecekan tambahan yang tidak cukup di middleware:
 

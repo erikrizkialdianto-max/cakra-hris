@@ -102,6 +102,17 @@
                 <div class="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-700">
                     {{ strtoupper(substr($user->name, 0, 1)) }}
                 </div>
+                @php($companies = \App\Models\Company::whereIn('id', $user->accessibleCompanyIds())->orderBy('name')->get())
+                @if($companies->count() > 1)
+                    <form method="POST" action="{{ route('company.switch') }}" class="hidden sm:block">
+                        @csrf
+                        <select name="company_id" onchange="this.form.submit()" class="input w-48 py-1.5 text-xs" title="Perusahaan aktif">
+                            @foreach($companies as $company)
+                                <option value="{{ $company->id }}" @selected($company->id === $user->activeCompanyId())>{{ $company->name }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                @endif
                 <a href="{{ route('profile.password.edit') }}" class="btn-secondary btn-sm">Akun</a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

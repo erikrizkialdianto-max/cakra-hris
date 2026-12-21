@@ -118,6 +118,32 @@ class User extends Authenticatable
         return in_array($permission, config("hris.role_permissions.{$this->role}", []), true);
     }
 
+    /** Perusahaan yang boleh diakses pengguna ini. */
+    public function accessibleCompanyIds(): array
+    {
+        if ($this->canSeeAllBranches()) {
+            return Company::query()->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+        }
+
+        $companyId = $this->employee?->branch?->company_id;
+
+        return $companyId ? [(int) $companyId] : [];
+    }
+
+    /** Perusahaan aktif dari switcher topbar (session), default cabang sendiri / perusahaan pertama. */
+    public function activeCompanyId(): ?int
+    {
+        $ids = $this->accessibleCompanyIds();
+
+        if ($ids === []) {
+            return null;
+        }
+
+        $sessionId = session('active_company_id');
+
+        return $sessionId && in_array((int) $sessionId, $ids, true) ? (int) $sessionId : $ids[0];
+    }
+
     public function scopeForBranch($query, ?int $branchId)
     {
         return $branchId ? $query->whereHas('employee', fn ($q) => $q->where('branch_id', $branchId)) : $query;
