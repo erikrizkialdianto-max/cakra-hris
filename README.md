@@ -167,6 +167,7 @@ docs/
 ├── PAYROLL.md
 ├── FINGERPRINT.md        # rancangan integrasi mesin absensi biometrik
 ├── DEMO.md               # skrip demo ±8 menit untuk interview
+deploy/                   # Docker production (Azure VM): compose, Dockerfile, Caddy, panduan
 ├── application/          # HTML sumber + PDF CV & surat lamaran
 ├── portfolio/            # HTML sumber + PDF portofolio siap cetak
 └── screenshots/

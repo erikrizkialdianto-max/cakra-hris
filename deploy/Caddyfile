@@ -1,0 +1,18 @@
+# Reverse proxy HTTPS otomatis (Let's Encrypt). Ganti domain lewat .env.production:
+# APP_DOMAIN, WA_DOMAIN, N8N_DOMAIN. DNS A record ketiga subdomain harus
+# menunjuk ke IP publik VM sebelum container pertama kali start.
+
+{$APP_DOMAIN:app.example.com} {
+	root * /var/www/html/public
+	encode gzip
+	php_fastcgi app:9000
+	try_files {path} {path}/ /index.php?{query}
+}
+
+{$WA_DOMAIN:wa.example.com} {
+	reverse_proxy waha:3000
+}
+
+{$N8N_DOMAIN:n8n.example.com} {
+	reverse_proxy n8n:5678
+}
