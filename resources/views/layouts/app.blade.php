@@ -42,34 +42,36 @@
                 <span class="text-base">⏱️</span> Lembur
             </a>
 
-            @if($user->canManagePayroll())
+            {{-- Menu mengikuti permission granular, bukan hanya role:
+                 pengguna tanpa izin modulnya tidak melihat menunya sama sekali. --}}
+            @if($user->canAccessModule('payroll.manage'))
                 <div class="nav-section">Keuangan</div>
                 <a href="{{ route('payroll.index') }}" class="nav-link {{ request()->routeIs('payroll.*') ? 'active' : '' }}">
                     <span class="text-base">💰</span> Payroll
                 </a>
             @endif
 
-            @if($user->role !== 'employee')
+            @if($user->canAccessModule('reports.view'))
                 <div class="nav-section">Analitik</div>
                 <a href="{{ route('reports.index') }}" class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}">
                     <span class="text-base">📊</span> Laporan
                 </a>
             @endif
 
-            @if($user->canManageMaster() || $user->canManageUsers())
+            @if($user->canAccessModule('master.manage') || $user->canAccessModule('users.manage') || $user->canAccessModule('logs.view'))
                 <div class="nav-section">Administrasi</div>
             @endif
-            @if($user->canManageMaster())
+            @if($user->canAccessModule('master.manage'))
                 <a href="{{ route('master.index') }}" class="nav-link {{ request()->routeIs('master.*') ? 'active' : '' }}">
                     <span class="text-base">⚙️</span> Data Master
                 </a>
             @endif
-            @if($user->canManageUsers())
+            @if($user->canAccessModule('users.manage'))
                 <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
                     <span class="text-base">🔐</span> Pengguna
                 </a>
             @endif
-            @if($user->canManageMaster())
+            @if($user->canAccessModule('logs.view'))
                 <a href="{{ route('logs.index') }}" class="nav-link {{ request()->routeIs('logs.*') ? 'active' : '' }}">
                     <span class="text-base">🧾</span> Audit Log
                 </a>
