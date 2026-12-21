@@ -49,7 +49,7 @@ yang disederhanakan namun berjalan end-to-end.
 
 - **Laravel 12** (PHP 8.2), Blade + Tailwind CSS 4 + Vite
 - **MySQL / MariaDB** (XAMPP)
-- **PHPUnit** — 86 test, 339 assertion
+- **PHPUnit** — 90 test, 347 assertion
 - Tanpa package tambahan untuk auth/role; middleware dan service ditulis sendiri
 
 ## Peran & hak akses
