@@ -152,6 +152,14 @@ di `.env` dan dibuat oleh `AttendanceDeviceSeeder`. Rancangan
 integrasi per merk mesin (push ADMS, pull SDK LAN, cloud vendor) ada di
 [`docs/FINGERPRINT.md`](FINGERPRINT.md).
 
+KPI bulanan dibentuk `KpiSyncService` sebagai batch JSON
+(`source_system`, `periode`, `batch`, `data[]` dengan
+`idempotency_key` per karyawan-periode) dan dapat diunduh manual dari
+halaman Laporan atau dikirim langsung ke BD Workspace
+(`KPI_SYNC_URL` + Bearer `KPI_SYNC_TOKEN`) lewat tombol
+"Kirim ke BD Workspace" — respons per batch dicatat dan kegagalan
+tidak menghentikan batch lain.
+
 ## 5. Audit log
 
 Setiap aksi penting memanggil `ActivityLogger::log(action, entity, id, detail)`.
