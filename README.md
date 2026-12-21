@@ -13,7 +13,7 @@ yang disederhanakan namun berjalan end-to-end.
 
 | Modul | Kemampuan |
 |---|---|
-| **Autentikasi & RBAC** | Login custom (tanpa Breeze), 4 role: `admin`, `hr`, `manager`, `employee`, rate-limit login, ganti kata sandi sendiri, reset kata sandi via email |
+| **Autentikasi & RBAC** | Login custom (tanpa Breeze), 4 role: `admin`, `hr`, `manager`, `employee`, rate-limit login, ganti kata sandi sendiri, reset kata sandi via email, permission granular per modul |
 | **Karyawan** | CRUD, pencarian & filter, profil, kontrak kerja, penempatan cabang/departemen/jabatan |
 | **Absensi** | Matriks kehadiran bulanan, shift (termasuk lintas hari), keterlambatan otomatis, **absen masuk/pulang mandiri**, input manual, export CSV, PWA mobile (installable, antrean absen offline, khusus HP + anti fake GPS multi-sampel), API mesin fingerprint |
 | **Cuti & Izin** | Pengajuan, hitung hari kerja, approval berjenjang, potong saldo cuti, update absensi otomatis |

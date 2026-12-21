@@ -18,6 +18,7 @@ class UserController extends Controller
             'users' => User::with('employee')->orderBy('name')->get(),
             'employees' => Employee::active()->orderBy('full_name')->get(),
             'roles' => ['admin' => 'Administrator', 'hr' => 'HR / Payroll', 'manager' => 'Manager Cabang', 'employee' => 'Karyawan'],
+            'permissionOptions' => config('hris.permissions'),
         ]);
     }
 
@@ -30,9 +31,12 @@ class UserController extends Controller
             'employee_id' => ['nullable', 'exists:employees,id'],
             'password' => ['required', 'string', 'min:8'],
             'active' => ['nullable', 'boolean'],
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => [Rule::in(array_keys(config('hris.permissions')))],
         ]);
 
         $data['active'] = $request->boolean('active', true);
+        $data['permissions'] = $request->input('permissions');
         $user = User::create($data);
 
         ActivityLogger::log('create', 'user', $user->id, "Tambah akun {$user->email}");
@@ -46,9 +50,12 @@ class UserController extends Controller
             'role' => ['required', Rule::in(['admin', 'hr', 'manager', 'employee'])],
             'employee_id' => ['nullable', 'exists:employees,id'],
             'active' => ['nullable', 'boolean'],
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => [Rule::in(array_keys(config('hris.permissions')))],
         ]);
 
         $data['active'] = $request->boolean('active');
+        $data['permissions'] = $request->input('permissions');
 
         if ($user->id === $request->user()->id && (! $data['active'] || $data['role'] !== 'admin')) {
             return back()->withErrors(['user' => 'Anda tidak dapat menonaktifkan atau menurunkan role akun sendiri.']);

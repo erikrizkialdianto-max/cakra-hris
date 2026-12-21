@@ -49,6 +49,13 @@ public function scopeVisibleTo(Builder $query, ?User $user): Builder
 Konsekuensinya, manager yang menebak ID karyawan cabang lain tetap mendapat 403
 karena `EmployeeController@show` memeriksa ulang lewat scope yang sama.
 
+Di atas role ada permission granular per modul (`permission:*`, 10 kunci
+di `config/hris.php`). Defaultnya mengikuti role saat ini, tetapi admin
+dapat memberi pengguna izin khusus lewat halaman Pengguna
+(`users.permissions`); bila daftar itu terisi, isinya menggantikan
+default role sepenuhnya. Admin selalu dianggap penuh agar tidak
+terkunci dari sistemnya sendiri.
+
 Pengecekan tambahan yang tidak cukup di middleware:
 
 - Karyawan hanya boleh melihat slip gajinya sendiri.
@@ -155,7 +162,7 @@ dan lembur, proses/tutup payroll, perubahan master data, dan perubahan akun.
 | Keputusan | Alasan | Konsekuensi |
 |---|---|---|
 | Auth custom, tanpa Breeze | Mengontrol alur login, rate limit, dan audit | Reset kata sandi memakai broker Laravel + email; SMTP sungguhan perlu diset di production (`MAIL_MAILER=log` hanya untuk demo) |
-| Role sebagai kolom `users.role` | Cukup untuk 4 peran; sederhana | Belum mendukung permission granular |
+| Role sebagai kolom `users.role` | Cukup untuk 4 peran; sederhana | Permission granular per modul di atas role (`permission:*`), default per role di `config/hris.php` dan bisa dioverride per pengguna (`users.permissions`); admin selalu penuh agar tidak terkunci |
 | Scope cabang di model | Satu sumber kebenaran untuk semua query | Semua query harus lewat scope |
 | Payroll dihitung ulang, bukan disimpan sebagai draft | Menghindari data basi | Proses ulang O(n) per periode |
 | Rincian payroll disimpan per komponen | Slip gaji historis tetap akurat | Tabel detail lebih besar |
