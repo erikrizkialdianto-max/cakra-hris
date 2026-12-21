@@ -191,7 +191,7 @@ dan lembur, proses/tutup payroll, perubahan master data, dan perubahan akun.
 | Payroll dihitung ulang, bukan disimpan sebagai draft | Menghindari data basi | Proses ulang O(n) per periode |
 | Rincian payroll disimpan per komponen | Slip gaji historis tetap akurat | Tabel detail lebih besar |
 | Tailwind 4 via Vite | Build modern, tanpa CDN | Perlu `npm run build` saat deploy |
-| Tanpa queue/worker | Demo lokal, proses sinkron | Email/notifikasi berat belum cocok |
+| Redis (predis) untuk cache/session/queue | Antrean email & notifikasi jalan di worker terpisah (`queue:work`), cache/session siap multi-proses | Lokal: redis-server dijalankan terpisah (di mesin demo ini lewat WSL); production wajib password + persistence |
 
 ## 7. Skema data inti
 
