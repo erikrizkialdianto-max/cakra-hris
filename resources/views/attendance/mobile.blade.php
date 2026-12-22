@@ -108,7 +108,8 @@
                 <button type="button" id="btn-camera" class="btn-secondary flex-1">📷 Buka kamera</button>
                 <button type="button" id="btn-capture" class="btn-primary flex-1" disabled>Ambil foto</button>
             </div>
-            <p class="text-[11px] text-slate-400">Foto dikompresi di HP (±50 KB) sebelum dikirim.</p>
+            <p class="text-[11px] text-slate-400">Foto dikompresi di HP (±50 KB) lalu diunggah langsung ke storage.</p>
+            <p id="photo-status" class="text-[11px] text-slate-400"></p>
         </div>
     </div>
 
@@ -121,6 +122,8 @@
         <input type="hidden" name="gps_samples" class="gps-samples">
         <input type="hidden" name="device_timezone" class="device-tz">
         <input type="hidden" name="photo" class="photo">
+        <input type="hidden" name="photo_path" class="photo-path">
+        <input type="hidden" name="photo_sha256" class="photo-sha256">
         <div class="card-body space-y-3">
             <div>
                 <label class="label">Target kerja hari ini (KPI)</label>
@@ -143,6 +146,8 @@
         <input type="hidden" name="gps_samples" class="gps-samples">
         <input type="hidden" name="device_timezone" class="device-tz">
         <input type="hidden" name="photo" class="photo">
+        <input type="hidden" name="photo_path" class="photo-path">
+        <input type="hidden" name="photo_sha256" class="photo-sha256">
         <div class="card-body space-y-3">
             <div>
                 <label class="label">Realisasi capaian hari ini</label>
@@ -161,6 +166,8 @@
     const branchLat = {{ $employee->branch?->latitude !== null ? $employee->branch->latitude : 'null' }};
     const branchLng = {{ $employee->branch?->longitude !== null ? $employee->branch->longitude : 'null' }};
     const branchRadius = {{ (int) ($employee->branch?->radius_meters ?? 100) }};
+    const photoUploadUrl = @json(route('mobile.photo-url'));
+    const photoKind = @json($attendance?->check_in && ! $attendance?->check_out ? 'out' : 'in');
 
     function haversineMeters(lat1, lng1, lat2, lng2) {
         const R = 6371000, toRad = d => d * Math.PI / 180;
@@ -219,19 +226,54 @@
             document.getElementById('gps-info').textContent = 'Kamera tidak dapat dibuka di perangkat/browser ini.';
         }
     });
-    captureBtn.addEventListener('click', () => {
+    captureBtn.addEventListener('click', async () => {
         const canvas = document.getElementById('snap');
         const scale = Math.min(1, 480 / video.videoWidth);
         canvas.width = Math.round(video.videoWidth * scale);
         canvas.height = Math.round(video.videoHeight * scale);
         canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
         const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+        // Fallback lama tetap diisi dulu; bila upload presigned berhasil,
+        // photo_path menggantikannya dan base64 dikosongkan.
         document.querySelectorAll('.photo').forEach(el => el.value = dataUrl);
         const preview = document.getElementById('preview');
         preview.src = dataUrl;
         preview.classList.remove('hidden');
         video.srcObject?.getTracks().forEach(t => t.stop());
         captureBtn.disabled = true;
+
+        const status = document.getElementById('photo-status');
+        const submitButtons = [...document.querySelectorAll('form button[type="submit"]')];
+        const wasEnabled = submitButtons.filter(b => !b.disabled);
+        wasEnabled.forEach(b => b.disabled = true);
+        try {
+            const token = document.querySelector('input[name="_token"]')?.value || '';
+            const presignRes = await fetch(photoUploadUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
+                body: JSON.stringify({ kind: photoKind }),
+            });
+            if (!presignRes.ok) throw new Error('presign ' + presignRes.status);
+            const { url, path } = await presignRes.json();
+
+            const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.7));
+            const putRes = await fetch(url, { method: 'PUT', body: blob });
+            if (!putRes.ok) throw new Error('upload ' + putRes.status);
+
+            let sha256 = '';
+            if (window.crypto?.subtle) {
+                const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+                sha256 = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+            document.querySelectorAll('.photo-path').forEach(el => el.value = path);
+            document.querySelectorAll('.photo-sha256').forEach(el => el.value = sha256);
+            document.querySelectorAll('.photo').forEach(el => el.value = '');
+            status.textContent = '✓ Foto terunggah ke storage.';
+        } catch (e) {
+            status.textContent = 'Foto akan dikirim lewat formulir (storage belum terjangkau).';
+        } finally {
+            wasEnabled.forEach(b => b.disabled = false);
+        }
     });
 </script>
 <script>
