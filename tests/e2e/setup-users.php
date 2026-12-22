@@ -1,5 +1,13 @@
 <?php
 
+use App\Models\Branch;
+use App\Models\Company;
+use App\Models\Department;
+use App\Models\Employee;
+use App\Models\Position;
+use App\Models\User;
+use Illuminate\Contracts\Console\Kernel;
+
 /**
  * Setup user E2E (idempoten) — dijalankan Playwright globalSetup.
  * Membuat/memperbarui company, branch, employee, dan dua user uji
@@ -11,14 +19,6 @@ require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
 $kernel = $app->make(Kernel::class);
 $kernel->bootstrap();
-
-use App\Models\Branch;
-use App\Models\Company;
-use App\Models\Department;
-use App\Models\Employee;
-use App\Models\Position;
-use App\Models\User;
-use Illuminate\Contracts\Console\Kernel;
 
 $company = Company::updateOrCreate(
     ['code' => 'TEST-E2E'],
