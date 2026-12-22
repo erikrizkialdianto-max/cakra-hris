@@ -30,7 +30,8 @@ class KpiSyncService
         // yang sama — jangan ikut terkirim ke sistem tujuan.
         $employees = Employee::query()->active()
             ->where('code', 'not like', 'E2E-%')
-            ->orderBy('code')->get(['id', 'code', 'full_name']);
+            ->with('branch.company')
+            ->orderBy('code')->get(['id', 'code', 'full_name', 'branch_id']);
 
         $attendances = Attendance::query()
             ->whereIn('employee_id', $employees->pluck('id'))
@@ -52,6 +53,7 @@ class KpiSyncService
             return [
                 'nik' => $employee->code,
                 'nama' => $employee->full_name,
+                'perusahaan' => $employee->branch?->company?->name ?? '',
                 'idempotency_key' => $employee->code.'|'.$periode,
                 'hari_kerja_hadir' => $mine->whereIn('status', ['present', 'late'])->count(),
                 'hari_dinas_luar' => $mine->where('location_type', 'luar_kota')
