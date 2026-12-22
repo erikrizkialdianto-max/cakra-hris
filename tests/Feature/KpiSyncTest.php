@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Attendance;
+use App\Services\KpiSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Concerns\BuildsHris;
@@ -55,6 +56,7 @@ class KpiSyncTest extends TestCase
                 && $payload['periode'] === '2026-06'
                 && $payload['batch'] === '1_of_1'
                 && $payload['data'][0]['nik'] === 'EMP-00142'
+                && $payload['data'][0]['perusahaan'] === 'PT Uji Coba'
                 && $payload['data'][0]['idempotency_key'] === 'EMP-00142|2026-06'
                 && $payload['data'][0]['hari_kerja_hadir'] === 3
                 && $payload['data'][0]['hari_dinas_luar'] === 1
@@ -63,6 +65,18 @@ class KpiSyncTest extends TestCase
                 && $payload['data'][0]['skor_kpi_final'] == 81.67
                 && $payload['data'][0]['status_approval'] === 'verified';
         });
+    }
+
+    public function test_karyawan_uji_e2e_tidak_ikut_payload_kpi(): void
+    {
+        $this->buildEmployee(['code' => 'EMP-00143']);
+        $this->buildEmployee(['code' => 'E2E-9999']);
+
+        $payloads = app(KpiSyncService::class)->payloads('2026-06');
+        $niks = collect($payloads)->flatMap(fn ($batch) => array_column($batch['data'], 'nik'));
+
+        $this->assertContains('EMP-00143', $niks);
+        $this->assertNotContains('E2E-9999', $niks);
     }
 
     public function test_kpi_sync_dry_run_tidak_mengirim_request(): void
