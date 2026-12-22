@@ -458,4 +458,67 @@ class MobileAttendanceTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_clock_in_ganda_hari_ini_ditolak(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+        $branch = $this->branchWithCoords();
+        $employee = $this->buildEmployee(['branch_id' => $branch->id]);
+        $user = $this->buildUser('employee', $employee);
+
+        $this->postMobileAs($user, '/m/absen/clock-in', [
+            'latitude' => -7.9096000,
+            'longitude' => 112.6646000,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->postMobileAs($user, '/m/absen/clock-in', [
+            'latitude' => -7.9096000,
+            'longitude' => 112.6646000,
+        ])->assertSessionHasErrors('attendance');
+
+        $this->assertSame(1, Attendance::where('employee_id', $employee->id)->count());
+
+        Carbon::setTestNow();
+    }
+
+    public function test_clock_in_tanpa_koordinat_ditolak_validasi(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+        $branch = $this->branchWithCoords();
+        $employee = $this->buildEmployee(['branch_id' => $branch->id]);
+        $user = $this->buildUser('employee', $employee);
+
+        $this->postMobileAs($user, '/m/absen/clock-in', [
+            'gps_samples' => json_encode([
+                ['lat' => -7.9096, 'lng' => 112.6646, 'acc' => 20, 't' => now()->toIso8601String()],
+                ['lat' => -7.9096, 'lng' => 112.6646, 'acc' => 20, 't' => now()->toIso8601String()],
+                ['lat' => -7.9096, 'lng' => 112.6646, 'acc' => 20, 't' => now()->toIso8601String()],
+            ]),
+        ])->assertSessionHasErrors('latitude');
+
+        $this->assertSame(0, Attendance::where('employee_id', $employee->id)->count());
+
+        Carbon::setTestNow();
+    }
+
+    public function test_tamu_tidak_bisa_absen_mobile(): void
+    {
+        Carbon::setTestNow('2026-06-01 08:00:00');
+
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Mobile Safari/537.36'])
+            ->post('/m/absen/clock-in', [
+                'latitude' => -7.9096000,
+                'longitude' => 112.6646000,
+                'gps_accuracy' => 25,
+                'captured_at' => now()->toIso8601String(),
+                'gps_samples' => json_encode([
+                    ['lat' => -7.9096, 'lng' => 112.6646, 'acc' => 20, 't' => now()->toIso8601String()],
+                ]),
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(0, Attendance::count());
+
+        Carbon::setTestNow();
+    }
 }
