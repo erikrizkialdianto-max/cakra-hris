@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Mobile\ClockInRequest;
+use App\Http\Requests\Mobile\ClockOutRequest;
+use App\Http\Requests\Mobile\UpdateKpiResultRequest;
+use App\Http\Requests\Mobile\UpdateKpiTargetRequest;
 use App\Models\Attendance;
 use App\Services\ActivityLogger;
 use App\Services\AttendanceService;
 use App\Services\EmailNotifier;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -44,7 +49,7 @@ class MobileAttendanceController extends Controller
      * berkala agar perubahan dari sisi atasan/HR (approval dinas luar)
      * langsung tampil tanpa muat ulang manual.
      */
-    public function status(Request $request): \Illuminate\Http\JsonResponse
+    public function status(Request $request): JsonResponse
     {
         $employee = $request->user()->employee;
 
@@ -64,23 +69,13 @@ class MobileAttendanceController extends Controller
         ]);
     }
 
-    public function clockIn(Request $request): RedirectResponse
+    public function clockIn(ClockInRequest $request): RedirectResponse
     {
         if ($guard = $this->guardMobileDevice($request)) {
             return $guard;
         }
 
-        $data = $request->validate([
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'gps_accuracy' => ['required', 'numeric', 'min:0', 'max:1000'],
-            'captured_at' => ['required', 'date'],
-            'gps_samples' => ['required', 'string'],
-            'device_timezone' => ['nullable', 'string', 'max:64'],
-            'photo' => ['nullable', 'string'],
-            'kpi_target' => ['nullable', 'string', 'max:2000'],
-            'note' => ['nullable', 'string', 'max:255'],
-        ]);
+        $data = $request->validated();
 
         if ($gpsError = $this->gpsSecurityError($data)) {
             return back()->withInput()->withErrors(['attendance' => $gpsError]);
@@ -168,23 +163,13 @@ class MobileAttendanceController extends Controller
         return back()->with('success', $message);
     }
 
-    public function clockOut(Request $request): RedirectResponse
+    public function clockOut(ClockOutRequest $request): RedirectResponse
     {
         if ($guard = $this->guardMobileDevice($request)) {
             return $guard;
         }
 
-        $data = $request->validate([
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'gps_accuracy' => ['required', 'numeric', 'min:0', 'max:1000'],
-            'captured_at' => ['required', 'date'],
-            'gps_samples' => ['required', 'string'],
-            'device_timezone' => ['nullable', 'string', 'max:64'],
-            'photo' => ['nullable', 'string'],
-            'kpi_result' => ['nullable', 'string', 'max:2000'],
-            'kpi_achievement_pct' => ['nullable', 'integer', 'between:0,100'],
-        ]);
+        $data = $request->validated();
 
         if ($gpsError = $this->gpsSecurityError($data)) {
             return back()->withInput()->withErrors(['attendance' => $gpsError]);
@@ -240,13 +225,13 @@ class MobileAttendanceController extends Controller
      * input produktivitas yang diisi karyawan di halaman mobile — termasuk
      * saat absen masuk/pulang dicatat mesin, bukan oleh karyawan di HP.
      */
-    public function updateKpiTarget(Request $request): RedirectResponse
+    public function updateKpiTarget(UpdateKpiTargetRequest $request): RedirectResponse
     {
         if ($guard = $this->guardMobileDevice($request)) {
             return $guard;
         }
 
-        $data = $request->validate(['kpi_target' => ['required', 'string', 'max:2000']]);
+        $data = $request->validated();
 
         $attendance = $this->todayAttendance($request);
         if (! $attendance || ! $attendance->check_in) {
@@ -259,16 +244,13 @@ class MobileAttendanceController extends Controller
         return back()->with('success', 'Target KPI hari ini disimpan.');
     }
 
-    public function updateKpiResult(Request $request): RedirectResponse
+    public function updateKpiResult(UpdateKpiResultRequest $request): RedirectResponse
     {
         if ($guard = $this->guardMobileDevice($request)) {
             return $guard;
         }
 
-        $data = $request->validate([
-            'kpi_result' => ['required', 'string', 'max:2000'],
-            'kpi_achievement_pct' => ['nullable', 'integer', 'between:0,100'],
-        ]);
+        $data = $request->validated();
 
         $attendance = $this->todayAttendance($request);
         if (! $attendance || ! $attendance->check_out) {
