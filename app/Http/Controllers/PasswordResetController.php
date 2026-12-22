@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
@@ -68,7 +69,7 @@ class PasswordResetController extends Controller
         );
 
         if ($status === Password::PASSWORD_RESET) {
-            $user = \App\Models\User::where('email', $request->input('email'))->first();
+            $user = User::where('email', $request->input('email'))->first();
             ActivityLogger::log('update', 'auth', $user?->id, 'Atur ulang kata sandi via email', $user);
 
             return redirect()->route('login')->with('success', 'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.');
