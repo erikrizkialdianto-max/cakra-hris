@@ -61,6 +61,20 @@ class PresignedPhotoUploadTest extends TestCase
         $this->assertStringContainsString('cakrahr-attendance-photos', $response->json('url'));
     }
 
+    public function test_halaman_mobile_memakai_alur_presigned(): void
+    {
+        $employee = $this->buildEmployee();
+        $user = $this->buildUser('employee', $employee);
+
+        $this->actingAs($user)
+            ->withHeaders(['User-Agent' => self::MOBILE_UA])
+            ->get('/m/absen')
+            ->assertOk()
+            ->assertSee('photoUploadUrl', false)
+            ->assertSee('name="photo_path"', false)
+            ->assertSee('name="photo_sha256"', false);
+    }
+
     public function test_clock_in_menerima_photo_path_yang_terverifikasi(): void
     {
         Carbon::setTestNow('2026-06-01 08:00:00');
