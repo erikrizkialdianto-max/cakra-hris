@@ -47,7 +47,7 @@ class KpiSyncTest extends TestCase
             '--token' => 'test-token',
         ])->assertExitCode(0);
 
-        Http::assertSent(function ($request) use ($employee) {
+        Http::assertSent(function ($request) {
             $payload = $request->data();
 
             return $request->url() === 'https://bd-workspace-theta.vercel.app/api/kpi-sync'

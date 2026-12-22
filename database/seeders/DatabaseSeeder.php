@@ -257,15 +257,18 @@ class DatabaseSeeder extends Seeder
                 // "Absen masuk" bisa dicoba saat presentasi.
                 if ($employee->is($employees[0]) && $cursor->isSameDay($today)) {
                     $cursor->addDay();
+
                     continue;
                 }
 
                 if ($employee->branch?->code === 'MAL' && $cursor->isSunday()) {
                     $cursor->addDay();
+
                     continue;
                 }
                 if ($employee->branch?->code !== 'MAL' && $cursor->isWeekend()) {
                     $cursor->addDay();
+
                     continue;
                 }
 

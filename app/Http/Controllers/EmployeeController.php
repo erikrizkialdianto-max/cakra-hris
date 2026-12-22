@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Attendance;
 use App\Models\Branch;
-use App\Models\Contract;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Position;

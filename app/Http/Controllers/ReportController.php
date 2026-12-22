@@ -8,7 +8,9 @@ use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Payroll;
 use App\Models\PayrollPeriod;
+use App\Services\ActivityLogger;
 use App\Services\KpiSyncService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -112,7 +114,7 @@ class ReportController extends Controller
     }
 
     /** Kirim KPI periode terpilih langsung ke BD Workspace (KPI_SYNC_URL). */
-    public function pushKpi(Request $request, KpiSyncService $service): \Illuminate\Http\RedirectResponse
+    public function pushKpi(Request $request, KpiSyncService $service): RedirectResponse
     {
         $request->validate([
             'month' => ['required', 'integer', 'between:1,12'],
@@ -129,7 +131,7 @@ class ReportController extends Controller
 
         $sent = collect($results)->where('ok', true)->count();
         $failed = collect($results)->where('ok', false)->first();
-        \App\Services\ActivityLogger::log('update', 'kpi_sync', null, "Push KPI {$periode} ke BD Workspace: {$sent}/".count($results).' batch berhasil');
+        ActivityLogger::log('update', 'kpi_sync', null, "Push KPI {$periode} ke BD Workspace: {$sent}/".count($results).' batch berhasil');
 
         if ($failed) {
             return back()->withErrors(['report' => "KPI {$periode} terkirim {$sent}/".count($results)." batch. Batch {$failed['batch']} gagal: {$failed['message']}"]);

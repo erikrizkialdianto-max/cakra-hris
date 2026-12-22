@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Attendance;
+use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
+use App\Models\OvertimeRequest;
 use App\Models\Payroll;
 use App\Models\PayrollPeriod;
 use Illuminate\Http\Request;
@@ -33,7 +35,7 @@ class DashboardController extends Controller
             ->count();
 
         $pendingLeave = LeaveRequest::query()->whereIn('employee_id', $employeeIds)->where('status', 'pending')->count();
-        $pendingOvertime = \App\Models\OvertimeRequest::query()->whereIn('employee_id', $employeeIds)->where('status', 'pending')->count();
+        $pendingOvertime = OvertimeRequest::query()->whereIn('employee_id', $employeeIds)->where('status', 'pending')->count();
 
         $lastPeriod = PayrollPeriod::query()
             ->when($user->activeCompanyId(), fn ($query, $companyId) => $query->where('company_id', $companyId))
@@ -94,7 +96,7 @@ class DashboardController extends Controller
                 ->get();
         }
 
-        $branchBreakdown = \App\Models\Branch::query()
+        $branchBreakdown = Branch::query()
             ->withCount(['employees' => fn ($query) => $query->active()])
             ->when($user->activeCompanyId(), fn ($query, $companyId) => $query->where('company_id', $companyId))
             ->when(! $user->canSeeAllBranches() && $user->employee?->branch_id, fn ($query) => $query->whereKey($user->employee->branch_id))

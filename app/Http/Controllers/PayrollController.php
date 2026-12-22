@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
 use App\Models\Company;
 use App\Models\Employee;
 use App\Models\Payroll;
 use App\Models\PayrollAddition;
 use App\Models\PayrollPeriod;
 use App\Services\ActivityLogger;
+use App\Services\KpiSyncService;
 use App\Services\PayrollCalculator;
 use App\Services\PayrollService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -91,7 +94,7 @@ class PayrollController extends Controller
             'period' => $period,
             'payrolls' => $payrolls,
             'summary' => $summary,
-            'branches' => \App\Models\Branch::orderBy('name')->get(),
+            'branches' => Branch::orderBy('name')->get(),
             'additions' => PayrollAddition::query()
                 ->with('employee')
                 ->where('payroll_period_id', $period->id)
@@ -142,7 +145,7 @@ class PayrollController extends Controller
         return back()->with('success', 'Penghasilan tambahan dihapus. Proses ulang payroll untuk memperbarui slip.');
     }
 
-    public function thrSuggestion(PayrollPeriod $period, Employee $employee): \Illuminate\Http\JsonResponse
+    public function thrSuggestion(PayrollPeriod $period, Employee $employee): JsonResponse
     {
         abort_unless($employee->branch?->company_id === $period->company_id, 404);
 
@@ -179,7 +182,7 @@ class PayrollController extends Controller
         // kegagalan sinkron tidak menggagalkan penutupan periode.
         if (config('services.kpi_sync.auto_push_on_close')) {
             try {
-                $results = app(\App\Services\KpiSyncService::class)->push(sprintf('%04d-%02d', $period->year, $period->month));
+                $results = app(KpiSyncService::class)->push(sprintf('%04d-%02d', $period->year, $period->month));
                 $failed = collect($results)->where('ok', false)->first();
                 $message .= $failed
                     ? " Sinkron KPI ke BD Workspace: batch {$failed['batch']} gagal ({$failed['message']}) — kirim ulang lewat tombol di Laporan."
