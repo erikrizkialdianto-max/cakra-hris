@@ -27,3 +27,8 @@ Thumbs.db
 *.sqlite3
 /backups
 /secrets
+
+# artefak Playwright
+test-results/
+playwright-report/
+

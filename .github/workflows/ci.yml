@@ -45,10 +45,29 @@ jobs:
       - name: Run tests
         run: php artisan test
 
-      # Report-only (Fase 2): terlihat di CI, tidak menggagalkan pipeline
-      # sampai backlog-nya bersih — naikkan jadi blocking di fase berikutnya.
-      - name: Pint (report-only)
-        continue-on-error: true
+      - name: Install Playwright chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E tests (browser sungguhan)
+        shell: bash
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ${{ github.workspace }}/database/database.sqlite
+          SESSION_DRIVER: database
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+        run: |
+          touch database/database.sqlite
+          php artisan migrate --force
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > e2e-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/api/health > /dev/null; then break; fi
+            sleep 3
+          done
+          npm run test:e2e
+
+      # Pint: BLOCKING sejak Fase 4 (backlog formatting sudah dibersihkan).
+      - name: Pint
         run: vendor/bin/pint --test
 
       - name: PHPStan (report-only)

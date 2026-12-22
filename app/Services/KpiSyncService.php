@@ -36,7 +36,7 @@ class KpiSyncService
 
         $source = (string) config('services.kpi_sync.source', 'CAKRAHR');
 
-        $rows = $employees->map(function (Employee $employee) use ($attendances, $periode, $source) {
+        $rows = $employees->map(function (Employee $employee) use ($attendances, $periode) {
             $mine = $attendances->get($employee->id) ?? collect();
 
             $kpiDays = $mine->whereNotNull('kpi_target_in');

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Employee;
 use App\Models\OvertimeRequest;
+use App\Models\Payroll;
 use App\Models\PayrollAddition;
 use App\Models\PayrollPeriod;
 use Carbon\Carbon;
@@ -148,7 +149,7 @@ class PayrollCalculator
      */
     public function decemberPph21(Employee $employee, PayrollPeriod $period, float $currentGross, float $currentTkEmployee, array $config): float
     {
-        $yearToDate = \App\Models\Payroll::query()
+        $yearToDate = Payroll::query()
             ->where('employee_id', $employee->id)
             ->whereHas('period', fn ($query) => $query->where('year', $period->year)->where('month', '<', 12))
             ->get(['gross', 'bpjs_tk_employee', 'pph21']);
