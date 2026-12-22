@@ -56,6 +56,7 @@ class KpiSyncTest extends TestCase
                 && $payload['periode'] === '2026-06'
                 && $payload['batch'] === '1_of_1'
                 && $payload['data'][0]['nik'] === 'EMP-00142'
+                && $payload['data'][0]['perusahaan'] === 'PT Uji Coba'
                 && $payload['data'][0]['idempotency_key'] === 'EMP-00142|2026-06'
                 && $payload['data'][0]['hari_kerja_hadir'] === 3
                 && $payload['data'][0]['hari_dinas_luar'] === 1
