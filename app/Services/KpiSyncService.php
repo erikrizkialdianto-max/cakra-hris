@@ -26,7 +26,11 @@ class KpiSyncService
         $start->startOfMonth();
         $end = $start->copy()->endOfMonth();
 
-        $employees = Employee::query()->active()->orderBy('code')->get(['id', 'code', 'full_name']);
+        // Akun uji E2E (kode E2E-*) dibuat global setup Playwright di database
+        // yang sama — jangan ikut terkirim ke sistem tujuan.
+        $employees = Employee::query()->active()
+            ->where('code', 'not like', 'E2E-%')
+            ->orderBy('code')->get(['id', 'code', 'full_name']);
 
         $attendances = Attendance::query()
             ->whereIn('employee_id', $employees->pluck('id'))
