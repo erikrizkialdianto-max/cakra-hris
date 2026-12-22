@@ -365,7 +365,7 @@
     <h2>CakraHR — Sistem Informasi SDM &amp; Penggajian</h2>
     <div class="meta">
       Aplikasi demo Laravel 12 siap dijalankan pada sesi wawancara &nbsp;•&nbsp;
-      <strong>34 pengujian otomatis</strong> (122 assertion) &nbsp;•&nbsp; 48 route aplikasi
+      <strong>106 pengujian otomatis</strong> (400 assertion) &nbsp;•&nbsp; 78 route aplikasi
     </div>
 
     <div class="chips">
@@ -543,18 +543,19 @@
     </div>
   </div>
 
-  <h3 style="margin-top:4.4mm">Pengujian otomatis — 34 test, 122 assertion</h3>
+  <h3 style="margin-top:4.4mm">Pengujian otomatis — 106 test, 400 assertion</h3>
   <table>
     <thead>
       <tr><th style="width:32%">Suite</th><th>Yang diuji</th><th class="num" style="width:12%">Test</th></tr>
     </thead>
     <tbody>
-      <tr><td>PayrollCalculatorTest</td><td>BPJS, cap upah, lembur, PPh 21 progresif, PTKP</td><td class="num">5</td></tr>
-      <tr><td>PayrollServiceTest</td><td>Karyawan aktif, idempotensi proses ulang, penguncian periode</td><td class="num">5</td></tr>
-      <tr><td>AttendanceServiceTest</td><td>Terlambat, pulang cepat, shift lintas hari, absen mandiri dobel</td><td class="num">8</td></tr>
-      <tr><td>LeaveValidationTest</td><td>Saldo cuti, tanggal bertumpuk, akhir pekan, cuti tanpa potong saldo</td><td class="num">4</td></tr>
-      <tr><td>AuthAndAccessTest</td><td>Login, akun nonaktif, RBAC, scope cabang, slip pribadi, ganti sandi</td><td class="num">10</td></tr>
-      <tr class="total"><td>Dua smoke test bawaan Laravel</td><td>Memastikan aplikasi dan konfigurasi dasar tetap sehat</td><td class="num">2</td></tr>
+      <tr><td>Payroll (kalkulator, service, tunjangan)</td><td>BPJS, PPh 21 progresif, PTKP, lembur, idempotensi, penguncian periode, THR/tunjangan</td><td class="num">18</td></tr>
+      <tr><td>Absensi, cuti &amp; perangkat</td><td>Keterlambatan, shift lintas hari, cuti, absensi mobile, API perangkat fingerprint, presigned photo R2</td><td class="num">45</td></tr>
+      <tr><td>Autentikasi, akses &amp; keamanan</td><td>Login, throttle, reset sandi, RBAC, permission granular, scope cabang, notifikasi</td><td class="num">24</td></tr>
+      <tr><td>Sinkronisasi KPI</td><td>Payload KPI, validasi token, push ke BD Workspace</td><td class="num">9</td></tr>
+      <tr><td>PWA mobile</td><td>Manifest, service worker, antrean offline</td><td class="num">3</td></tr>
+      <tr><td>Lainnya</td><td>Health check, monitor antrean, contoh bawaan Laravel</td><td class="num">7</td></tr>
+      <tr class="total"><td>Total</td><td>19 berkas test (Feature + Unit)</td><td class="num">106</td></tr>
     </tbody>
   </table>
 

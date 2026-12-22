@@ -49,7 +49,7 @@ yang disederhanakan namun berjalan end-to-end.
 
 - **Laravel 12** (PHP 8.2), Blade + Tailwind CSS 4 + Vite
 - **MySQL / MariaDB** (XAMPP)
-- **PHPUnit** — 90 test, 347 assertion
+- **PHPUnit** — 106 test, 400 assertion
 - Tanpa package tambahan untuk auth/role; middleware dan service ditulis sendiri
 
 ## Peran & hak akses
@@ -168,13 +168,11 @@ docs/
 ├── FINGERPRINT.md        # rancangan integrasi mesin absensi biometrik
 ├── DEMO.md               # skrip demo ±8 menit untuk interview
 deploy/                   # Docker production (Azure VM): compose, Dockerfile, Caddy, panduan
-├── application/          # HTML sumber + PDF CV & surat lamaran
 ├── portfolio/            # HTML sumber + PDF portofolio siap cetak
 └── screenshots/
 scripts/
 ├── capture-screenshots.mjs
 ├── build-portfolio.ps1
-├── build-application.ps1
 └── merge-pdf.py
 ```
 
