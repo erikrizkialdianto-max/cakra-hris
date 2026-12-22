@@ -61,6 +61,9 @@ return [
         'max_future_clock_skew_seconds' => 300,
         'max_captured_age_seconds' => 86400,
         'max_travel_speed_kmh' => 250,
+        // Foto absensi: disk object storage tujuan presigned upload + batas ukuran.
+        'photo_disk' => env('ATTENDANCE_PHOTO_DISK', 'r2'),
+        'photo_max_kb' => 2048,
     ],
 
     // Permission granular per modul. Default per role berlaku bila

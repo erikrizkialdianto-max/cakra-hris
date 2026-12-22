@@ -22,6 +22,8 @@ class ClockInRequest extends MobileFormRequest
             'gps_samples' => ['required', 'string'],
             'device_timezone' => ['nullable', 'string', 'max:64'],
             'photo' => ['nullable', 'string'],
+            'photo_path' => ['nullable', 'string', 'max:255'],
+            'photo_sha256' => ['nullable', 'string', 'size:64', 'regex:/^[a-f0-9]{64}$/i'],
             'kpi_target' => ['nullable', 'string', 'max:2000'],
             'note' => ['nullable', 'string', 'max:255'],
         ];

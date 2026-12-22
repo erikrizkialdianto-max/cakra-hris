@@ -57,6 +57,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/m/absen', [MobileAttendanceController::class, 'show'])->name('mobile.attendance');
     Route::get('/m/absen/status', [MobileAttendanceController::class, 'status'])->name('mobile.status');
+    Route::post('/m/absen/photo-url', [MobileAttendanceController::class, 'photoUploadUrl'])->name('mobile.photo-url');
     Route::post('/m/absen/clock-in', [MobileAttendanceController::class, 'clockIn'])->name('mobile.clock-in');
     Route::post('/m/absen/clock-out', [MobileAttendanceController::class, 'clockOut'])->name('mobile.clock-out');
     Route::post('/m/absen/kpi-target', [MobileAttendanceController::class, 'updateKpiTarget'])->name('mobile.kpi-target');
