@@ -40,3 +40,13 @@ jobs:
 
       - name: Run tests
         run: php artisan test
+
+      # Report-only (Fase 2): terlihat di CI, tidak menggagalkan pipeline
+      # sampai backlog-nya bersih — naikkan jadi blocking di fase berikutnya.
+      - name: Pint (report-only)
+        continue-on-error: true
+        run: vendor/bin/pint --test
+
+      - name: PHPStan (report-only)
+        continue-on-error: true
+        run: vendor/bin/phpstan analyse --no-progress --error-format=raw
