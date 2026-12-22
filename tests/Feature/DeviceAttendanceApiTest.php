@@ -127,4 +127,104 @@ class DeviceAttendanceApiTest extends TestCase
             ->assertStatus(404)
             ->assertJsonPath('status', 'employee_not_found');
     }
+
+    public function test_payload_tidak_valid_ditolak_422(): void
+    {
+        $employee = $this->buildEmployee();
+        $headers = ['X-Device-Token' => $this->plainToken];
+
+        // employee_code kosong.
+        $this->postJson('/api/device-attendances', [
+            'datetime' => '2026-06-01 08:00:00',
+            'type' => 'in',
+        ], $headers)->assertStatus(422)->assertJsonPath('status', 'invalid');
+
+        // Format datetime tidak terbaca.
+        $this->postJson('/api/device-attendances', [
+            'employee_code' => $employee->code,
+            'datetime' => 'bukan-tanggal',
+            'type' => 'in',
+        ], $headers)->assertStatus(422)->assertJsonPath('status', 'invalid');
+
+        // type di luar in/out.
+        $this->postJson('/api/device-attendances', [
+            'employee_code' => $employee->code,
+            'datetime' => '2026-06-01 08:00:00',
+            'type' => 'masuk',
+        ], $headers)->assertStatus(422)->assertJsonPath('status', 'invalid');
+
+        $this->assertSame(0, Attendance::count());
+    }
+
+    public function test_perangkat_nonaktif_ditolak_401(): void
+    {
+        $employee = $this->buildEmployee();
+        $inactiveToken = AttendanceDevice::issueToken();
+        AttendanceDevice::create([
+            'name' => 'Mesin Mati',
+            'token_hash' => AttendanceDevice::hashToken($inactiveToken),
+            'active' => false,
+        ]);
+
+        $this->postJson('/api/device-attendances', [
+            'employee_code' => $employee->code,
+            'datetime' => '2026-06-01 08:00:00',
+            'type' => 'in',
+        ], ['X-Device-Token' => $inactiveToken])
+            ->assertStatus(401)
+            ->assertJsonPath('message', 'Token perangkat tidak valid.');
+
+        $this->assertSame(0, Attendance::count());
+    }
+
+    public function test_absen_pulang_tanpa_masuk_error(): void
+    {
+        $employee = $this->buildEmployee();
+
+        $this->postJson('/api/device-attendances', [
+            'employee_code' => $employee->code,
+            'datetime' => '2026-06-01 17:00:00',
+            'type' => 'out',
+        ], ['X-Device-Token' => $this->plainToken])
+            ->assertStatus(422)
+            ->assertJsonPath('status', 'error');
+
+        $this->assertSame(0, Attendance::where('employee_id', $employee->id)->count());
+    }
+
+    public function test_karyawan_cuti_tidak_bisa_absen_mesin(): void
+    {
+        $employee = $this->buildEmployee();
+        Attendance::create([
+            'employee_id' => $employee->id,
+            'attendance_date' => '2026-06-01',
+            'status' => 'leave',
+        ]);
+
+        $this->postJson('/api/device-attendances', [
+            'employee_code' => $employee->code,
+            'datetime' => '2026-06-01 08:00:00',
+            'type' => 'in',
+        ], ['X-Device-Token' => $this->plainToken])
+            ->assertStatus(422)
+            ->assertJsonPath('status', 'error');
+
+        $this->assertNull(Attendance::where('employee_id', $employee->id)->firstOrFail()->check_in);
+    }
+
+    public function test_batch_lebih_dari_100_event_ditolak(): void
+    {
+        $employee = $this->buildEmployee();
+        $events = array_map(fn ($i) => [
+            'employee_code' => $employee->code,
+            'datetime' => '2026-06-01 08:00:00',
+            'type' => 'in',
+        ], range(1, 101));
+
+        $this->postJson('/api/device-attendances', ['events' => $events], ['X-Device-Token' => $this->plainToken])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Maksimal 100 event per permintaan.');
+
+        $this->assertSame(0, Attendance::count());
+    }
 }
