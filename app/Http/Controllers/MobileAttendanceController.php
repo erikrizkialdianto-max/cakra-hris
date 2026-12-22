@@ -8,6 +8,7 @@ use App\Http\Requests\Mobile\UpdateKpiResultRequest;
 use App\Http\Requests\Mobile\UpdateKpiTargetRequest;
 use App\Models\Attendance;
 use App\Services\ActivityLogger;
+use App\Services\AttendancePhotoUploadService;
 use App\Services\AttendanceService;
 use App\Services\EmailNotifier;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,7 @@ class MobileAttendanceController extends Controller
     public function __construct(
         private readonly AttendanceService $service,
         private readonly EmailNotifier $notifier,
+        private readonly AttendancePhotoUploadService $photoUploads,
     ) {}
 
     public function show(Request $request): View|RedirectResponse
@@ -67,6 +69,47 @@ class MobileAttendanceController extends Controller
             'location_type' => $attendance?->location_type ?? 'kantor',
             'approval_status' => $attendance?->approval_status ?? 'approved',
         ]);
+    }
+
+    /**
+     * Minta URL upload sementara untuk foto absensi (presigned PUT ke R2).
+     * Browser HP mengunggah langsung ke storage, lalu mengirim
+     * photo_path-nya bersama clock-in/out.
+     */
+    public function photoUploadUrl(Request $request): JsonResponse
+    {
+        if ($guard = $this->guardMobileDevice($request)) {
+            return response()->json(['attendance' => 'Absen mandiri hanya bisa dilakukan dari HP.'], 422);
+        }
+
+        $employee = $request->user()->employee;
+        if (! $employee) {
+            return response()->json(['attendance' => 'Akun Anda belum terhubung ke data karyawan.'], 422);
+        }
+
+        if (! $this->photoUploads->isConfigured()) {
+            return response()->json(['message' => 'Storage foto belum dikonfigurasi (R2). Hubungi admin.'], 503);
+        }
+
+        $kind = $request->input('kind') === 'out' ? 'out' : 'in';
+
+        return response()->json($this->photoUploads->presignFor($employee->id, $kind));
+    }
+
+    /**
+     * Foto dari presigned upload (photo_path terverifikasi) didahulukan;
+     * fallback lama: foto base64 yang disimpan server.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function resolvePhoto(array $data, string $kind, int $employeeId): ?string
+    {
+        $path = $data['photo_path'] ?? null;
+        if (is_string($path) && $path !== '') {
+            return $this->photoUploads->verifyReceived($path, $employeeId) ? $path : null;
+        }
+
+        return $this->storePhoto($data['photo'] ?? null, $kind, $employeeId);
     }
 
     public function clockIn(ClockInRequest $request): RedirectResponse
@@ -131,7 +174,7 @@ class MobileAttendanceController extends Controller
         $attendance->check_in_gps_accuracy = $data['gps_accuracy'];
         $attendance->check_in_captured_at = $data['captured_at'];
         $attendance->check_in_gps_flags = $gpsFlags ?: null;
-        $attendance->check_in_photo = $this->storePhoto($data['photo'] ?? null, 'in', $employee->id);
+        $attendance->check_in_photo = $this->resolvePhoto($data, 'in', $employee->id);
         $attendance->kpi_target_in = $data['kpi_target'] ?? null;
         if ($locationType === 'luar_kota') {
             $attendance->note = $data['note'];
@@ -208,7 +251,7 @@ class MobileAttendanceController extends Controller
         $attendance->check_out_gps_accuracy = $data['gps_accuracy'];
         $attendance->check_out_captured_at = $data['captured_at'];
         $attendance->check_out_gps_flags = $gpsFlags ?: null;
-        $attendance->check_out_photo = $this->storePhoto($data['photo'] ?? null, 'out', $employee->id);
+        $attendance->check_out_photo = $this->resolvePhoto($data, 'out', $employee->id);
         $attendance->kpi_result_out = $data['kpi_result'] ?? null;
         $attendance->kpi_achievement_pct = (int) ($data['kpi_achievement_pct'] ?? 0);
         $this->service->apply($attendance);

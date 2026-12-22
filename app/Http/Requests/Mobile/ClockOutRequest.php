@@ -21,6 +21,8 @@ class ClockOutRequest extends MobileFormRequest
             'gps_samples' => ['required', 'string'],
             'device_timezone' => ['nullable', 'string', 'max:64'],
             'photo' => ['nullable', 'string'],
+            'photo_path' => ['nullable', 'string', 'max:255'],
+            'photo_sha256' => ['nullable', 'string', 'size:64', 'regex:/^[a-f0-9]{64}$/i'],
             'kpi_result' => ['nullable', 'string', 'max:2000'],
             'kpi_achievement_pct' => ['nullable', 'integer', 'between:0,100'],
         ];
