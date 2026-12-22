@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Payroll;
+use App\Models\PayrollPeriod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\Concerns\BuildsHris;
 use Tests\TestCase;
 
@@ -88,7 +91,7 @@ class AuthAndAccessTest extends TestCase
 
     public function test_karyawan_tidak_bisa_melihat_slip_gaji_karyawan_lain(): void
     {
-        $period = \App\Models\PayrollPeriod::create([
+        $period = PayrollPeriod::create([
             'company_id' => $this->buildCompany()->id,
             'year' => 2026,
             'month' => 6,
@@ -98,7 +101,7 @@ class AuthAndAccessTest extends TestCase
         $me = $this->buildEmployee();
         $other = $this->buildEmployee();
 
-        $otherPayroll = \App\Models\Payroll::create([
+        $otherPayroll = Payroll::create([
             'payroll_period_id' => $period->id,
             'employee_id' => $other->id,
             'basic_salary' => 5_000_000,
@@ -129,7 +132,7 @@ class AuthAndAccessTest extends TestCase
             'password_confirmation' => 'rahasia-baru-123',
         ])->assertRedirect();
 
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('rahasia-baru-123', $user->fresh()->password));
+        $this->assertTrue(Hash::check('rahasia-baru-123', $user->fresh()->password));
     }
 
     public function test_ganti_kata_sandi_menolak_sandi_lama_yang_salah(): void
@@ -142,7 +145,7 @@ class AuthAndAccessTest extends TestCase
             'password_confirmation' => 'rahasia-baru-123',
         ])->assertSessionHasErrors('current_password');
 
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('password', $user->fresh()->password));
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 
     public function test_ganti_kata_sandi_memerlukan_konfirmasi_cocok(): void
@@ -155,6 +158,6 @@ class AuthAndAccessTest extends TestCase
             'password_confirmation' => 'beda-lagi-456',
         ])->assertSessionHasErrors('password');
 
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('password', $user->fresh()->password));
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 }

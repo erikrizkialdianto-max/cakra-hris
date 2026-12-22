@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\BuildsHris;
 use Tests\TestCase;
@@ -55,7 +56,7 @@ class PermissionGranularTest extends TestCase
             'permissions' => ['employees.manage'],
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $user = \App\Models\User::where('email', 'hr-terbatas@cakrahr.test')->firstOrFail();
+        $user = User::where('email', 'hr-terbatas@cakrahr.test')->firstOrFail();
         $this->assertTrue($user->canAccessModule('employees.manage'));
         $this->assertFalse($user->canAccessModule('payroll.manage'));
     }

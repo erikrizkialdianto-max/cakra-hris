@@ -15,7 +15,8 @@ class CompanySwitcherTest extends TestCase
     public function test_admin_default_melihat_perusahaan_pertama_dan_bisa_beralih(): void
     {
         $companyA = $this->buildCompany();
-        $branchA = $this->buildBranch(); $this->branch = $branchA;
+        $branchA = $this->buildBranch();
+        $this->branch = $branchA;
         $employeeA = $this->buildEmployee(['full_name' => 'Karyawan Alpha', 'branch_id' => $branchA->id]);
 
         $companyB = Company::create(['code' => 'ALT', 'name' => 'PT Lain']);
@@ -41,7 +42,8 @@ class CompanySwitcherTest extends TestCase
 
     public function test_karyawan_tidak_bisa_beralih_ke_perusahaan_lain(): void
     {
-        $branchA = $this->buildBranch(); $this->branch = $branchA;
+        $branchA = $this->buildBranch();
+        $this->branch = $branchA;
         $employeeA = $this->buildEmployee(['branch_id' => $branchA->id]);
         $companyB = Company::create(['code' => 'ALT', 'name' => 'PT Lain']);
         $staff = $this->buildUser('employee', $employeeA);
@@ -52,7 +54,8 @@ class CompanySwitcherTest extends TestCase
 
     public function test_switcher_hanya_tampil_bila_akses_multi_perusahaan(): void
     {
-        $branchA = $this->buildBranch(); $this->branch = $branchA;
+        $branchA = $this->buildBranch();
+        $this->branch = $branchA;
         $employeeA = $this->buildEmployee(['branch_id' => $branchA->id]);
         $admin = $this->buildUser('admin', $employeeA);
 

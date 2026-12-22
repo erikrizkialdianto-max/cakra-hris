@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\OvertimeRequest;
+use App\Models\Payroll;
 use App\Models\PayrollPeriod;
 use App\Services\PayrollCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -173,7 +174,7 @@ class PayrollCalculatorTest extends TestCase
             'month' => 11,
             'status' => 'processed',
         ]);
-        \App\Models\Payroll::create([
+        Payroll::create([
             'payroll_period_id' => $janNov->id,
             'employee_id' => $employee->id,
             'gross' => 110_000_000,

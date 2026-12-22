@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Attendance;
+use App\Models\PayrollPeriod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -89,7 +90,7 @@ class KpiSyncPushTest extends TestCase
         config(['services.kpi_sync.auto_push_on_close' => true]);
 
         $this->buildEmployee(['code' => 'CGKN-9002']);
-        $period = \App\Models\PayrollPeriod::create([
+        $period = PayrollPeriod::create([
             'company_id' => $this->buildCompany()->id,
             'year' => 2026,
             'month' => 11,
@@ -112,7 +113,7 @@ class KpiSyncPushTest extends TestCase
         Http::fake();
         config(['services.kpi_sync.auto_push_on_close' => false]);
 
-        $period = \App\Models\PayrollPeriod::create([
+        $period = PayrollPeriod::create([
             'company_id' => $this->buildCompany()->id,
             'year' => 2026,
             'month' => 11,
