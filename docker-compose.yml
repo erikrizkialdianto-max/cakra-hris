@@ -1,0 +1,40 @@
+# CakraHR — paritas infrastruktur lokal (Pilar 1).
+# Aplikasi tetap berjalan di host (XAMPP/artisan serve di laptop ini);
+# compose ini menyediakan MySQL + Redis yang setara produksi bila ingin
+# beralih dari layanan host. Port diteruskan ke 127.0.0.1 saja.
+# CATATAN: bila MySQL XAMPP sedang jalan di 3306, hentikan dulu atau
+# ubah DB_FORWARD_PORT ke port kosong (mis. 3307).
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-cakrahr}
+      MYSQL_USER: ${DB_USERNAME:-cakrahr}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-rahasia}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rahasia_root}
+    ports:
+      - "127.0.0.1:${DB_FORWARD_PORT:-3306}:3306"
+    volumes:
+      - cakra_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_FORWARD_PORT:-6379}:6379"
+    volumes:
+      - cakra_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  cakra_mysql_data:
+  cakra_redis_data:
