@@ -12,10 +12,10 @@
     </div>
 
     <div class="grid gap-6 xl:grid-cols-3">
-        <div class="card xl:col-span-2">
-            <div class="card-header">
+        <div class="card min-w-0 xl:col-span-2">
+            <div class="card-header flex-wrap">
                 <div class="card-title">Daftar pengajuan</div>
-                <form method="GET" class="flex gap-2">
+                <form method="GET" class="flex flex-wrap gap-2">
                     <select name="status" class="input w-36">
                         <option value="">Semua status</option>
                         <option value="pending" @selected(request('status') === 'pending')>Menunggu</option>
@@ -71,7 +71,7 @@
             <div class="border-t border-slate-100 px-5 py-3">{{ $requests->links() }}</div>
         </div>
 
-        <div class="card">
+        <div class="card min-w-0">
             <div class="card-header"><div class="card-title">Ajukan cuti</div></div>
             <form method="POST" action="{{ route('leave.store') }}" class="card-body space-y-3">
                 @csrf
