@@ -253,7 +253,10 @@ class MobileAttendanceController extends Controller
         $attendance->check_out_gps_flags = $gpsFlags ?: null;
         $attendance->check_out_photo = $this->resolvePhoto($data, 'out', $employee->id);
         $attendance->kpi_result_out = $data['kpi_result'] ?? null;
-        $attendance->kpi_achievement_pct = (int) ($data['kpi_achievement_pct'] ?? 0);
+        // Belum dinilai != capaian 0: biarkan null agar tidak meracuni rata-rata.
+        $attendance->kpi_achievement_pct = isset($data['kpi_achievement_pct']) && $data['kpi_achievement_pct'] !== null && $data['kpi_achievement_pct'] !== ''
+            ? (int) $data['kpi_achievement_pct']
+            : null;
         $this->service->apply($attendance);
         $attendance->save();
 
@@ -302,7 +305,9 @@ class MobileAttendanceController extends Controller
 
         $attendance->update([
             'kpi_result_out' => $data['kpi_result'],
-            'kpi_achievement_pct' => (int) ($data['kpi_achievement_pct'] ?? 0),
+            'kpi_achievement_pct' => isset($data['kpi_achievement_pct']) && $data['kpi_achievement_pct'] !== null && $data['kpi_achievement_pct'] !== ''
+                ? (int) $data['kpi_achievement_pct']
+                : $attendance->kpi_achievement_pct,
         ]);
         ActivityLogger::log('update', 'attendance', $attendance->id, 'Isi realisasi KPI harian');
 
