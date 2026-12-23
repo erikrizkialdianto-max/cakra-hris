@@ -91,13 +91,13 @@
             <div class="flex items-center gap-3">
                 <button onclick="document.getElementById('sidebar').classList.toggle('-translate-x-full')"
                         class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-slate-600 lg:hidden" aria-label="Menu">☰</button>
-                <div>
-                    <h1 class="text-base font-bold text-slate-900">@yield('heading', 'Dashboard')</h1>
-                    <p class="text-xs text-slate-500">@yield('subheading', 'Ringkasan operasional HR')</p>
+                <div class="min-w-0">
+                    <h1 class="truncate text-base font-bold text-slate-900">@yield('heading', 'Dashboard')</h1>
+                    <p class="max-w-[170px] truncate text-xs text-slate-500 sm:max-w-none">@yield('subheading', 'Ringkasan operasional HR')</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-3">
+            <div class="flex shrink-0 items-center gap-2 sm:gap-3">
                 <div class="hidden text-right sm:block">
                     <div class="text-sm font-semibold text-slate-800">{{ $user->name }}</div>
                     <div class="text-[11px] text-slate-500">{{ $user->role_label }}</div>

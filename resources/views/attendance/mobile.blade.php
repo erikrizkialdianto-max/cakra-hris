@@ -182,36 +182,69 @@
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         document.querySelectorAll('.device-tz').forEach(el => el.value = tz);
     } catch (e) { /* timezone tidak wajib */ }
-    if ('geolocation' in navigator) {
-        navigator.geolocation.watchPosition(pos => {
-            const { latitude, longitude } = pos.coords;
-            document.querySelectorAll('.lat').forEach(el => el.value = latitude.toFixed(7));
-            document.querySelectorAll('.lng').forEach(el => el.value = longitude.toFixed(7));
-            document.querySelectorAll('.gps-acc').forEach(el => el.value = Math.round(pos.coords.accuracy ?? 0));
-            document.querySelectorAll('.gps-time').forEach(el => el.value = new Date().toISOString());
-            gpsSamples.push({
-                lat: latitude,
-                lng: longitude,
-                acc: Math.round(pos.coords.accuracy ?? 0),
-                t: new Date().toISOString(),
-            });
-            if (gpsSamples.length > 8) gpsSamples.splice(0, gpsSamples.length - 8);
-            document.querySelectorAll('.gps-samples').forEach(el => el.value = JSON.stringify(gpsSamples));
-            document.getElementById('gps-info').textContent = `GPS: ${latitude.toFixed(5)}, ${longitude.toFixed(5)} (±${Math.round(pos.coords.accuracy)} m)`;
-            const info = document.getElementById('distance-info');
-            if (branchLat !== null && branchLng !== null) {
-                const dist = haversineMeters(latitude, longitude, branchLat, branchLng);
-                if (dist <= branchRadius) {
-                    info.textContent = `✓ ${Math.round(dist)} m dari kantor (radius ${branchRadius} m)`;
-                    info.className = 'mt-1 text-xs font-semibold text-emerald-600';
-                } else {
-                    info.textContent = `⚠ ${Math.round(dist)} m dari kantor — di luar radius, akan tercatat dinas luar (pending approval)`;
-                    info.className = 'mt-1 text-xs font-semibold text-amber-600';
-                }
+    const gpsInfoEl = document.getElementById('gps-info');
+    const distanceInfoEl = document.getElementById('distance-info');
+
+    function handleGpsPosition(pos) {
+        const { latitude, longitude } = pos.coords;
+        document.querySelectorAll('.lat').forEach(el => el.value = latitude.toFixed(7));
+        document.querySelectorAll('.lng').forEach(el => el.value = longitude.toFixed(7));
+        document.querySelectorAll('.gps-acc').forEach(el => el.value = Math.round(pos.coords.accuracy ?? 0));
+        document.querySelectorAll('.gps-time').forEach(el => el.value = new Date().toISOString());
+        gpsSamples.push({
+            lat: latitude,
+            lng: longitude,
+            acc: Math.round(pos.coords.accuracy ?? 0),
+            t: new Date().toISOString(),
+        });
+        if (gpsSamples.length > 8) gpsSamples.splice(0, gpsSamples.length - 8);
+        document.querySelectorAll('.gps-samples').forEach(el => el.value = JSON.stringify(gpsSamples));
+        gpsInfoEl.textContent = `GPS: ${latitude.toFixed(5)}, ${longitude.toFixed(5)} (±${Math.round(pos.coords.accuracy)} m) — sampel ${gpsSamples.length}/3`;
+        if (branchLat !== null && branchLng !== null) {
+            const dist = haversineMeters(latitude, longitude, branchLat, branchLng);
+            if (dist <= branchRadius) {
+                distanceInfoEl.textContent = `✓ ${Math.round(dist)} m dari kantor (radius ${branchRadius} m)`;
+                distanceInfoEl.className = 'mt-1 text-xs font-semibold text-emerald-600';
+            } else {
+                distanceInfoEl.textContent = `⚠ ${Math.round(dist)} m dari kantor — di luar radius, akan tercatat dinas luar (pending approval)`;
+                distanceInfoEl.className = 'mt-1 text-xs font-semibold text-amber-600';
             }
-        }, () => {
-            document.getElementById('gps-info').textContent = 'GPS gagal dibaca. Absen dari menu web tetap bisa tanpa GPS.';
-        }, { enableHighAccuracy: true });
+        }
+    }
+
+    function handleGpsError(err) {
+        const messages = {
+            1: 'Akses lokasi ditolak. Izinkan akses lokasi di pengaturan browser, lalu muat ulang halaman.',
+            2: 'GPS tidak tersedia di perangkat ini. Absen mandiri hanya dari HP di area terbuka.',
+            3: 'GPS terlalu lama tidak terbaca. Dekati area terbuka lalu coba lagi dari HP.',
+        };
+        gpsInfoEl.textContent = messages[err.code] || 'GPS gagal dibaca. Absen dari menu web tetap bisa tanpa GPS.';
+    }
+
+    const isMobileBrowser = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    if (!isMobileBrowser) {
+        gpsInfoEl.textContent = 'Browser desktop terdeteksi — absen mandiri hanya dari HP. GPS tetap dicoba dibaca di sini, tetapi submit akan ditolak server dari desktop.';
+    }
+
+    if ('geolocation' in navigator) {
+        navigator.geolocation.watchPosition(handleGpsPosition, handleGpsError, {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 60000,
+        });
+        // Fallback sekali tanpa akurasi tinggi bila watch belum memberi
+        // sampel sama sekali (umum di desktop tanpa GPS bawaan).
+        setTimeout(() => {
+            if (gpsSamples.length === 0) {
+                navigator.geolocation.getCurrentPosition(handleGpsPosition, () => {}, {
+                    enableHighAccuracy: false,
+                    timeout: 8000,
+                    maximumAge: 60000,
+                });
+            }
+        }, 12000);
+    } else {
+        gpsInfoEl.textContent = 'Browser/perangkat ini tidak mendukung GPS. Absen mandiri hanya dari HP.';
     }
 
     // --- Kamera + kompresi canvas 480px JPEG 0.7 ---
