@@ -6,6 +6,24 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('health');
 
+// Trigger push KPI dari aplikasi pendamping (WA-Pulse) memakai Bearer
+// KPI_SYNC_TOKEN yang sama dengan yang dipakai penerima di sana.
+Route::post('/kpi-sync', function (\Illuminate\Http\Request $request, \App\Services\KpiSyncService $service) {
+    $token = (string) config('services.kpi_sync.token', '');
+    $bearer = $request->bearerToken() ?? '';
+    if ($token === '' || !hash_equals(hash('sha256', $token), hash('sha256', $bearer))) {
+        return response()->json(['ok' => false, 'error' => 'Token KPI sync tidak valid.'], 401);
+    }
+    $validated = $request->validate(['periode' => ['required', 'string', 'regex:/^\d{4}-\d{2}$/']]);
+    try {
+        $results = $service->push($validated['periode']);
+    } catch (\Throwable $e) {
+        return response()->json(['ok' => false, 'error' => $e->getMessage()], 500);
+    }
+
+    return response()->json(['ok' => true, 'periode' => $validated['periode'], 'results' => $results]);
+})->middleware('throttle:10,1')->name('kpi.sync.trigger');
+
 Route::post('/device-attendances', [DeviceAttendanceController::class, 'store'])
     ->middleware('throttle:120,1')
     ->name('device.attendances.store');
