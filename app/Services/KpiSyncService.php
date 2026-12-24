@@ -45,7 +45,10 @@ class KpiSyncService
             $mine = $attendances->get($employee->id) ?? collect();
 
             $kpiDays = $mine->whereNotNull('kpi_target_in');
-            $avgPct = $kpiDays->count() > 0 ? round((float) $kpiDays->avg('kpi_achievement_pct'), 2) : 0.0;
+            // Rata-rata hanya atas hari yang sudah dinilai (capaian tidak null);
+            // hari bertarget yang belum direalisasi tidak dihitung sebagai 0.
+            $assessedDays = $kpiDays->whereNotNull('kpi_achievement_pct');
+            $avgPct = $assessedDays->count() > 0 ? round((float) $assessedDays->avg('kpi_achievement_pct'), 2) : 0.0;
             $avgSupervisor = $mine->whereNotNull('kpi_supervisor_score')->count() > 0
                 ? round((float) $mine->whereNotNull('kpi_supervisor_score')->avg('kpi_supervisor_score'), 2)
                 : $avgPct;

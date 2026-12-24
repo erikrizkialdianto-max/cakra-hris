@@ -92,15 +92,15 @@
         <div class="mb-6 card">
             <div class="card-header">
                 <div class="card-title">📈 Rekap KPI — {{ $start->isoFormat('MMMM Y') }}</div>
-                <span class="text-[11px] text-slate-400">Dari target saat absen masuk & realisasi saat absen pulang</span>
+                <span class="text-[11px] text-slate-400">Hari KPI = hari dengan target terisi (diisi saat absen masuk). Rata-rata capaian hanya dari hari yang sudah dinilai (realisasi terisi); hari bertarget yang belum dinilai tidak dihitung sebagai 0. Berbeda dengan “Hadir” pada ringkasan di atas (= hari absen present+late).</span>
             </div>
             <div class="table-wrap">
                 <table class="min-w-full text-xs">
                     <thead>
                     <tr class="bg-slate-50 text-slate-500">
                         <th class="px-3 py-2 text-left font-semibold">Karyawan</th>
-                        <th class="px-3 py-2 text-center font-semibold">Hari KPI</th>
-                        <th class="px-3 py-2 text-center font-semibold">Rata-rata capaian</th>
+                        <th class="px-3 py-2 text-center font-semibold" title="Jumlah hari pada periode ini yang target KPI hariannya telah diisi karyawan">Hari KPI</th>
+                        <th class="px-3 py-2 text-center font-semibold" title="Rata-rata persentase capaian hanya dari hari KPI yang realisasinya sudah dinilai">Rata-rata capaian</th>
                         <th class="px-3 py-2 text-center font-semibold">Skor atasan</th>
                     </tr>
                     </thead>
@@ -111,7 +111,7 @@
                             <tr>
                                 <td class="px-3 py-2 font-medium text-slate-700">{{ $employee->full_name }}</td>
                                 <td class="px-3 py-2 text-center">{{ $kpi['days'] }}</td>
-                                <td class="px-3 py-2 text-center font-semibold text-emerald-700">{{ number_format($kpi['avg_pct'], 1) }}%</td>
+                                <td class="px-3 py-2 text-center font-semibold text-emerald-700">{{ number_format($kpi['avg_pct'], 1) }}% <span class="block text-[10px] font-normal text-slate-400">dari {{ $kpi['assessed_days'] ?? $kpi['days'] }} hari dinilai</span></td>
                                 <td class="px-3 py-2 text-center">{{ $kpi['avg_supervisor'] !== null ? number_format($kpi['avg_supervisor'], 1) : '—' }}</td>
                             </tr>
                         @endif

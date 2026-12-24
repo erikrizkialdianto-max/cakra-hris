@@ -76,7 +76,10 @@ class AttendanceController extends Controller
             ->groupBy('employee_id')
             ->map(fn ($rows) => [
                 'days' => $rows->count(),
-                'avg_pct' => round($rows->avg('kpi_achievement_pct'), 1),
+                'assessed_days' => $rows->whereNotNull('kpi_achievement_pct')->count(),
+                'avg_pct' => $rows->whereNotNull('kpi_achievement_pct')->count() > 0
+                    ? round($rows->whereNotNull('kpi_achievement_pct')->avg('kpi_achievement_pct'), 1)
+                    : 0.0,
                 'avg_supervisor' => $rows->whereNotNull('kpi_supervisor_score')->avg('kpi_supervisor_score')
                     ? round($rows->whereNotNull('kpi_supervisor_score')->avg('kpi_supervisor_score'), 1)
                     : null,
