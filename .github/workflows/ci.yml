@@ -56,6 +56,10 @@ jobs:
           SESSION_DRIVER: database
           CACHE_STORE: array
           QUEUE_CONNECTION: sync
+          # Server dev satu proses mudah mati (ERR_EMPTY_RESPONSE) saat
+          # browser Playwright menahan koneksi keep-alive — 4 worker
+          # membuat request lain tetap terlayani walau satu worker sibuk.
+          PHP_CLI_SERVER_WORKERS: "4"
         run: |
           touch database/database.sqlite
           php artisan migrate --force
