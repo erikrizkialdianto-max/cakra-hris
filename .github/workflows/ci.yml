@@ -63,12 +63,27 @@ jobs:
         run: |
           touch database/database.sqlite
           php artisan migrate --force
-          nohup php artisan serve --host=127.0.0.1 --port=8000 > e2e-server.log 2>&1 &
-          for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:8000/api/health > /dev/null; then break; fi
-            sleep 3
-          done
-          npm run test:e2e
+          # php -S langsung (bukan artisan serve): PHP_CLI_SERVER_WORKERS
+          # hanya dihormati server bawaan; artisan serve tetap satu proses
+          # yang mati membawa seluruh listener (run 52467941728).
+          start_server() {
+            nohup php -S 127.0.0.1:8000 -t public public/index.php > e2e-server.log 2>&1 &
+            echo $! > e2e-server.pid
+            for i in $(seq 1 30); do
+              if curl -sf http://127.0.0.1:8000/api/health > /dev/null; then break; fi
+              sleep 3
+            done
+          }
+          start_server
+          if ! npm run test:e2e; then
+            echo "== E2E gagal; log server =="
+            tail -100 e2e-server.log || true
+            echo "== restart server lalu coba sekali lagi =="
+            kill "$(cat e2e-server.pid)" 2>/dev/null || true
+            sleep 2
+            start_server
+            npm run test:e2e
+          fi
 
       # Pint: BLOCKING sejak Fase 4 (backlog formatting sudah dibersihkan).
       - name: Pint
